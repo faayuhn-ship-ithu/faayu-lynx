@@ -1,0 +1,195 @@
+/* Faayu · Asistente — versión blanca, mismos estilos de la app */
+.pagina { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #FFFFFF; }
+.gris { background-color: #F4F4F6; }
+.llenar { flex: 1; width: 100%; }
+.filaTextos { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.filaHoriz { display: flex; flex-direction: row; align-items: center; }
+.rojo { color: #E5262E; }
+
+/* Barra de arriba */
+.barra { display: flex; flex-direction: row; align-items: center; height: 56px; padding: 0 8px; margin-top: 8px; }
+.barraTitulo { flex: 1; text-align: center; font-family: NS800; font-size: 17px; color: #1D1D1F; }
+.btnRedondo { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+
+/* ===== Bandeja ===== */
+.bandejaArriba { padding: 18px 16px 6px 16px; display: flex; flex-direction: column; }
+.tituloGrande { font-family: MA800; font-size: 28px; color: #1D1D1F; }
+.buscador { margin-top: 14px; height: 44px; border-radius: 22px; background-color: #F0F0F2; display: flex; flex-direction: row; align-items: center; padding: 0 16px; }
+.buscadorTxt { margin-left: 10px; font-family: NS600; font-size: 16px; color: #6E6E73; }
+.chatFila { display: flex; flex-direction: row; align-items: center; padding: 12px 16px; }
+.asisFila { margin: 8px 12px 6px 12px; padding: 14px 16px 14px 12px; border-radius: 22px; background-color: #FFF2F2; }
+.orbChicoCaja { position: relative; width: 56px; height: 56px; margin-right: 12px; }
+.orbChico { width: 56px; height: 56px; border-radius: 28px; }
+.orbChicoIcono { position: absolute; left: 0; top: 0; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
+.chipIA { margin-left: 7px; padding: 1px 7px; border-radius: 8px; background-color: #E5262E; }
+.chipIATxt { font-family: NS900; font-size: 10.5px; color: #FFFFFF; }
+.chatFoto { width: 56px; height: 56px; border-radius: 28px; margin-right: 12px; }
+.chatNombre { font-family: NS800; font-size: 16px; color: #1D1D1F; }
+.chatTexto { margin-top: 2px; font-family: NS600; font-size: 14px; color: #6E6E73; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.chatTextoNuevo { color: #1D1D1F; font-family: NS700; }
+.chatDerecha { display: flex; flex-direction: column; align-items: flex-end; margin-left: 10px; }
+.chatHora { font-family: NS600; font-size: 12.5px; color: #8E8E93; margin-bottom: 6px; }
+.chatHoraNueva { color: #E5262E; font-family: NS800; }
+.contador { min-width: 20px; height: 20px; border-radius: 10px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+.contadorTxt { font-family: NS900; font-size: 11.5px; color: #FFFFFF; }
+
+/* Barra de abajo (cápsula blanca flotante aprobada) */
+.navSombra { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to top, rgba(255,255,255,0.96), rgba(255,255,255,0)); }
+.nav { position: absolute; left: 16px; right: 16px; bottom: 19px; height: 48px; border-radius: 24px; background-color: rgba(255,255,255,0.94); box-shadow: 0 2px 12px rgba(0,0,0,0.09); border: 0.8px solid rgba(0,0,0,0.05); display: flex; flex-direction: row; align-items: center; }
+.navBtn { flex: 1; height: 48px; display: flex; align-items: center; justify-content: center; position: relative; }
+.navMas { width: 42px; height: 42px; border-radius: 21px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; }
+.navPerfil { width: 28px; height: 28px; border-radius: 14px; }
+.navPunto { position: absolute; bottom: 2px; width: 5px; height: 5px; border-radius: 3px; background-color: #E5262E; }
+.navNum { position: absolute; top: 4px; right: 18px; min-width: 18px; height: 18px; border-radius: 9px; background-color: #E5262E; border: 1.5px solid #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.navNumTxt { font-family: NS900; font-size: 10px; color: #FFFFFF; }
+
+/* ===== Asistente: reposo ===== */
+.reposo { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 16px; }
+.orbMedioCaja { position: relative; width: 200px; height: 200px; margin-top: 18px; display: flex; align-items: center; justify-content: center; }
+.glowMedio { position: absolute; left: 0; top: 0; width: 200px; height: 200px; }
+.orbMedio { width: 112px; height: 112px; border-radius: 56px; }
+.saludo { margin-top: 4px; font-family: MA800; font-size: 26px; color: #1D1D1F; text-align: center; }
+.saludoSub { margin-top: 6px; font-family: NS600; font-size: 16px; color: #3A3A3C; text-align: center; }
+.sugerencias { margin-top: 26px; width: 100%; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.sugerencia { width: 48.4%; height: 74px; margin-bottom: 10px; border-radius: 18px; background-color: #F4F4F6; padding: 12px 14px; display: flex; align-items: flex-start; }
+.sugerenciaTxt { font-family: NS700; font-size: 14.5px; line-height: 19px; color: #1D1D1F; }
+
+/* ===== Escuchando ===== */
+.escuchando { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 28px; }
+.orbGrandeCaja { position: relative; width: 300px; height: 300px; display: flex; align-items: center; justify-content: center; }
+.glow { position: absolute; left: 0; top: 0; width: 300px; height: 300px; }
+.orbGrande { width: 160px; height: 160px; border-radius: 80px; }
+.oyendoEtiqueta { margin-top: 6px; font-family: NS800; font-size: 13px; color: #E5262E; letter-spacing: 0.3px; }
+.oyendoTxt { margin-top: 10px; min-height: 64px; font-family: MA700; font-size: 22px; line-height: 30px; color: #1D1D1F; text-align: center; }
+
+@keyframes respira { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes latido { 0% { transform: scale(0.94); } 50% { transform: scale(1.1); } 100% { transform: scale(0.94); } }
+@keyframes brillo { 0% { opacity: 0.55; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0.55; transform: scale(0.9); } }
+.orbRespira { animation: respira 3.6s ease-in-out infinite; }
+.orbLatido { animation: latido 1.1s ease-in-out infinite; }
+.glowLatido { animation: brillo 1.1s ease-in-out infinite; }
+
+/* ===== Conversación ===== */
+.conversa { padding: 6px 16px 0 16px; }
+.burbujaYoCaja { display: flex; flex-direction: row; justify-content: flex-end; margin: 10px 0 4px 0; }
+.burbujaYo { max-width: 286px; background-color: #E5262E; border-radius: 20px; border-bottom-right-radius: 6px; padding: 9px 14px 10px 14px; }
+.burbujaYoTxt { font-family: NS700; font-size: 15.5px; line-height: 21px; color: #FFFFFF; }
+.asisMsg { display: flex; flex-direction: column; margin: 14px 0 6px 0; }
+.asisCabeza { display: flex; flex-direction: row; align-items: center; margin-bottom: 6px; }
+.asisMini { width: 22px; height: 22px; border-radius: 11px; }
+.asisNombre { margin-left: 8px; font-family: NS800; font-size: 13px; color: #3A3A3C; }
+.asisTxt { font-family: NS600; font-size: 16px; line-height: 23px; color: #1D1D1F; }
+.ondas { display: flex; flex-direction: row; align-items: center; margin-left: 8px; height: 14px; }
+.onda { width: 3px; height: 6px; border-radius: 2px; background-color: #E5262E; margin-right: 2.5px; }
+@keyframes onda { 0% { height: 4px; } 50% { height: 14px; } 100% { height: 4px; } }
+.onda0 { animation: onda 0.9s ease-in-out infinite; }
+.onda1 { animation: onda 0.9s ease-in-out 0.15s infinite; }
+.onda2 { animation: onda 0.9s ease-in-out 0.3s infinite; }
+.onda3 { animation: onda 0.9s ease-in-out 0.45s infinite; }
+
+/* Tarjetas de respuesta */
+.tarjeta { margin-top: 12px; border-radius: 18px; background-color: #F4F4F6; padding: 4px 14px; display: flex; flex-direction: column; }
+.tPersona { display: flex; flex-direction: row; align-items: center; padding: 10px 0; }
+.tLinea { border-bottom: 0.8px solid #E2E2E6; }
+.tArriba { border-top: 0.8px solid #E2E2E6; }
+.tFoto { width: 40px; height: 40px; border-radius: 20px; margin-right: 10px; }
+.tNombre { font-family: NS800; font-size: 14.5px; color: #1D1D1F; }
+.tTexto { margin-top: 1px; font-family: NS600; font-size: 13px; color: #6E6E73; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.btnChico { margin-left: 10px; height: 30px; padding: 0 14px; border-radius: 15px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; }
+.btnBlanco { background-color: #FFFFFF; }
+.btnBlanco .btnChicoTxt { color: #1D1D1F; }
+.btnChicoTxt { font-family: NS800; font-size: 13px; color: #FFFFFF; }
+.tIdea { display: flex; flex-direction: row; align-items: center; padding: 11px 0; }
+.tNumero { width: 26px; height: 26px; border-radius: 13px; background-color: #FFFFFF; display: flex; align-items: center; justify-content: center; margin-right: 10px; }
+.tNumeroTxt { font-family: NS900; font-size: 13px; color: #E5262E; }
+.tIdeaTxt { flex: 1; font-family: NS700; font-size: 14.5px; line-height: 19px; color: #1D1D1F; }
+.tBoton { margin: 6px 0 10px 0; }
+.tRegalos { display: flex; flex-direction: row; padding: 12px 0; }
+.tDato { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.tCifra { font-family: NS900; font-size: 22px; color: #1D1D1F; }
+.tCifraSub { font-family: NS600; font-size: 12.5px; color: #6E6E73; margin-top: 1px; }
+.tarjetaLive { position: relative; margin-top: 12px; width: 230px; height: 280px; border-radius: 18px; overflow: hidden; }
+.tLiveFoto { position: absolute; left: 0; top: 0; width: 230px; height: 290px; }
+.tLiveSombra { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to top, rgba(0,0,0,0.5), rgba(0,0,0,0)); }
+.tLiveChip { position: absolute; left: 10px; top: 10px; height: 24px; padding: 0 9px; border-radius: 12px; background-color: #E5262E; display: flex; align-items: center; }
+.tLiveChipTxt { font-family: NS900; font-size: 11px; color: #FFFFFF; letter-spacing: 0.3px; }
+.tLiveAbajo { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: row; align-items: center; }
+.tLiveAvatar { width: 28px; height: 28px; border-radius: 14px; margin-right: 7px; }
+.tLiveNombre { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: NS800; font-size: 13.5px; color: #FFFFFF; }
+
+/* Botones */
+.btnRojo { height: 46px; border-radius: 23px; background-color: #E5262E; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.btnRojoTxt { margin-left: 8px; font-family: NS800; font-size: 15px; color: #FFFFFF; }
+.btnGris { margin: 18px 16px 0 16px; height: 48px; border-radius: 24px; background-color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.btnGrisTxt { font-family: NS800; font-size: 15px; color: #E5262E; }
+
+/* Abajo: micrófono */
+.abajoMic { display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 40px 0 40px; }
+.btnCirculo { width: 48px; height: 48px; border-radius: 24px; background-color: #F0F0F2; display: flex; align-items: center; justify-content: center; }
+.micGrande { width: 76px; height: 76px; border-radius: 38px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(229,38,46,0.32); }
+.micParar { background-color: #1D1D1F; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+.pista { text-align: center; margin: 8px 0 26px 0; font-family: NS700; font-size: 12.5px; color: #6E6E73; }
+
+/* Abajo: escribir */
+.abajo { display: flex; flex-direction: row; align-items: center; padding: 8px 12px 26px 12px; }
+.cajaEscribir { flex: 1; height: 48px; margin: 0 8px; border-radius: 24px; background-color: #F0F0F2; display: flex; align-items: center; padding: 0 16px; }
+.input { flex: 1; height: 40px; font-family: NS600; font-size: 16px; color: #1D1D1F; }
+.placeholder { font-family: NS600; font-size: 16px; color: #6E6E73; }
+.btnEnviar { width: 44px; height: 44px; border-radius: 22px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; }
+.btnEnviarOff { background-color: #D1D1D6; }
+
+/* ===== Ajustes ===== */
+.seccion { margin: 22px 28px 8px 28px; font-family: NS800; font-size: 13px; color: #6E6E73; }
+.grupo { margin: 0 16px; border-radius: 18px; background-color: #FFFFFF; display: flex; flex-direction: column; }
+.grupoArriba { margin-top: 14px; }
+.fila { display: flex; flex-direction: row; align-items: center; min-height: 60px; padding: 10px 14px; }
+.filaIcono { width: 36px; height: 36px; border-radius: 11px; background-color: #F4F4F6; display: flex; align-items: center; justify-content: center; margin-right: 12px; }
+.filaIconoRojo { background-color: #E5262E; }
+.filaTitulo { font-family: NS800; font-size: 15.5px; color: #1D1D1F; }
+.filaSub { margin-top: 2px; font-family: NS600; font-size: 13px; line-height: 17px; color: #6E6E73; }
+.separa { height: 0.8px; background-color: #EBEBEF; margin-left: 62px; }
+.separaSinIcono { margin-left: 14px; }
+.sw { width: 50px; height: 30px; border-radius: 15px; background-color: #E3E3E8; padding: 2px; display: flex; flex-direction: row; margin-left: 10px; }
+.swOn { background-color: #E5262E; justify-content: flex-end; }
+.swBola { width: 26px; height: 26px; border-radius: 13px; background-color: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+.swBolaOn { }
+.aviso { margin: 18px 16px 0 16px; padding: 14px; border-radius: 18px; background-color: #FFFFFF; display: flex; flex-direction: row; align-items: flex-start; }
+.avisoTxt { flex: 1; margin-left: 10px; font-family: NS600; font-size: 13.5px; line-height: 19px; color: #3A3A3C; }
+.play { width: 36px; height: 36px; border-radius: 18px; background-color: #F0F0F2; display: flex; align-items: center; justify-content: center; margin-right: 12px; }
+.playOn { background-color: #E5262E; }
+.radio { width: 24px; height: 24px; border-radius: 12px; border: 2px solid #D1D1D6; display: flex; align-items: center; justify-content: center; margin-left: 10px; }
+.radioOn { border: 0 solid #E5262E; background-color: #E5262E; }
+.segmento { margin: 0 16px; height: 44px; border-radius: 22px; background-color: #E8E8EC; padding: 3px; display: flex; flex-direction: row; }
+.segBtn { flex: 1; border-radius: 19px; display: flex; align-items: center; justify-content: center; }
+.segOn { background-color: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+.segTxt { font-family: NS700; font-size: 14.5px; color: #6E6E73; }
+.segTxtOn { color: #1D1D1F; font-family: NS800; }
+.nota { margin: 14px 28px; font-family: NS600; font-size: 13px; color: #6E6E73; }
+.recuerdoTxt { flex: 1; font-family: NS700; font-size: 15px; line-height: 20px; color: #1D1D1F; }
+.xBtn { width: 32px; height: 32px; border-radius: 16px; background-color: #F4F4F6; display: flex; align-items: center; justify-content: center; margin-left: 10px; }
+.vacio { margin: 22px 28px; }
+.vacioTxt { font-family: NS600; font-size: 14.5px; line-height: 20px; color: #6E6E73; text-align: center; }
+.resumenHoy { margin: 14px 16px 0 16px; padding: 14px 16px; border-radius: 18px; background-color: #FFF2F2; display: flex; flex-direction: row; align-items: center; }
+.resumenTxt { margin-left: 10px; font-family: NS700; font-size: 14.5px; color: #3A3A3C; }
+
+/* ===== Vista del visitante (chat) ===== */
+.chatArriba { display: flex; flex-direction: row; align-items: center; height: 64px; padding: 0 6px; margin-top: 8px; border-bottom: 0.8px solid #EFEFF2; }
+.chatArribaFoto { width: 42px; height: 42px; border-radius: 21px; margin-right: 10px; }
+.verificado { margin-left: 4px; width: 12px; height: 12px; border-radius: 6px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; }
+.chatEstado { margin-top: 1px; font-family: NS700; font-size: 12.5px; color: #E5262E; }
+.avisoChat { margin: 14px 18px 6px 18px; padding: 10px 12px; border-radius: 16px; background-color: #FFF2F2; display: flex; flex-direction: row; align-items: center; }
+.avisoChatTxt { flex: 1; margin-left: 9px; font-family: NS600; font-size: 12.5px; line-height: 17px; color: #3A3A3C; }
+.recibidoCaja { display: flex; flex-direction: column; align-items: flex-start; margin: 10px 0 4px 0; }
+.etiquetaAsis { margin: 0 0 4px 6px; font-family: NS800; font-size: 11.5px; color: #E5262E; }
+.burbujaOtro { max-width: 286px; background-color: #E9E9EB; border-radius: 20px; border-bottom-left-radius: 6px; padding: 9px 14px 10px 14px; }
+.burbujaOtroTxt { font-family: NS600; font-size: 15.5px; line-height: 21px; color: #1D1D1F; }
+.avisoGris { margin: 14px 30px 4px 30px; }
+.avisoGrisTxt { font-family: NS700; font-size: 12.5px; line-height: 17px; color: #6E6E73; text-align: center; }
+.opciones { display: flex; flex-direction: row; flex-wrap: wrap; padding: 4px 12px 0 12px; }
+.opcion { height: 36px; padding: 0 14px; border-radius: 18px; border: 1.2px solid #E5262E; display: flex; align-items: center; margin: 0 8px 8px 0; }
+.opcionTxt { font-family: NS800; font-size: 13.5px; color: #E5262E; }
+
+.hueco { width: 48px; height: 48px; }
+.desvanece { height: 28px; margin-top: -28px; background: linear-gradient(to top, rgba(255,255,255,1), rgba(255,255,255,0)); }
+.micFila { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; margin-right: -8px; }
+.confirmar { color: #E5262E; }
