@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<title>Corré, Cipote · el cel es la cámara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@800;900&family=Nunito+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#fff;font-family:'Nunito Sans',system-ui,sans-serif;color:#1D1D1F;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.pant{position:fixed;inset:0;display:flex;flex-direction:column}
+.oculto{display:none!important}
+.cab{padding:calc(env(safe-area-inset-top) + 14px) 18px 0;display:flex;align-items:center;gap:10px}
+.cab h1{margin:0;font-family:'Montserrat Alternates',sans-serif;font-weight:900;font-size:22px;color:#E5262E}
+.cuerpo{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px}
+.t{font-family:'Montserrat Alternates',sans-serif;font-weight:900;font-size:26px;margin:10px 0 0;line-height:1.15}
+.p{font-size:16px;line-height:22px;color:#3A3A3C;margin:0}
+.cajas{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.cajas input{width:62px;height:74px;border-radius:18px;border:2px solid #E4E4E8;background:#F4F4F6;font:900 34px 'Nunito Sans',system-ui,sans-serif;text-align:center;color:#1D1D1F;outline:none}
+.cajas input:focus{border-color:#E5262E;background:#fff}
+.btn{height:54px;border-radius:27px;border:0;background:#E5262E;color:#fff;font:900 17px 'Nunito Sans',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.btn.gris{background:#EFEFF1;color:#1D1D1F}
+.btn:disabled{opacity:.45}
+.err{color:#C81E26;font-weight:800;font-size:14px;text-align:center;min-height:20px}
+video,#trazo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#trazo{transform:none}
+.cam{position:relative;flex:1;background:#111;overflow:hidden}
+.globo{position:absolute;left:12px;right:12px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.arriba{top:calc(env(safe-area-inset-top) + 12px);display:flex;align-items:center;gap:10px}
+.punto{width:10px;height:10px;border-radius:50%;background:#16A34A;flex:none}
+.abajo{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.abajo b{display:block;font-size:17px}
+.abajo span{font-size:14px;color:#3A3A3C;font-weight:700}
+.barra{height:8px;border-radius:4px;background:#E4E4E8;margin-top:10px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:#16A34A;border-radius:4px;transition:width .2s}
+.chips{display:flex;gap:6px;margin-top:10px}
+.chips span{flex:1;height:30px;border-radius:15px;background:#EFEFF1;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#6E6E73}
+.chips span.on{background:#E5262E;color:#fff}
+.mini{position:absolute;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center}
+.pad{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:10px;padding:14px}
+.pad button{border:0;border-radius:22px;background:#F4F4F6;font:900 20px 'Nunito Sans',system-ui,sans-serif;color:#1D1D1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.pad button:active{background:#FDECEC}
+.pad .ancho{grid-column:span 2}
+.pad .rojo{background:#E5262E;color:#fff}
+.pie{padding:0 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px}
+</style>
+</head>
+<body>
+
+<!-- 1. poner el código -->
+<section class="pant" id="pCodigo">
+  <div class="cab"><h1>Corré, Cipote</h1></div>
+  <div class="cuerpo">
+    <p class="t">Conectá el cel con la tele</p>
+    <p class="p">Poné el número que sale en la tele.</p>
+    <div class="cajas" id="cajas">
+      <input inputmode="numeric" maxlength="1" aria-label="Número 1"><input inputmode="numeric" maxlength="1" aria-label="Número 2"><input inputmode="numeric" maxlength="1" aria-label="Número 3"><input inputmode="numeric" maxlength="1" aria-label="Número 4">
+    </div>
+    <div class="err" id="err1"></div>
+    <button class="btn" id="btnConectar" disabled>Conectar</button>
+  </div>
+</section>
+
+<!-- 2. escoger cómo jugar -->
+<section class="pant oculto" id="pModo">
+  <div class="cab"><span class="punto"></span><h1 style="color:#1D1D1F;font-size:18px">Conectado a la tele</h1></div>
+  <div class="cuerpo">
+    <p class="t">¿Cómo querés jugar?</p>
+    <button class="btn" id="btnCamara">Con el cuerpo (el cel es la cámara)</button>
+    <p class="p">Pará el cel frente a vos, a unos 2 metros, que se vea todo tu cuerpo de la cabeza a los pies. Movete a los lados, brincá y agachate.</p>
+    <button class="btn gris" id="btnBotones">Con el cel en la mano (botones)</button>
+    <div class="err" id="err2"></div>
+  </div>
+</section>
+
+<!-- 3. cámara -->
+<section class="pant oculto" id="pCam">
+  <div class="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="trazo"></canvas>
+    <div class="globo arriba"><span class="punto" id="puntoCon"></span><b style="flex:1;font-size:15px" id="conTxt">Conectado a la tele</b></div>
+    <button class="mini" id="btnGirar" aria-label="Cambiar de cámara" style="top:calc(env(safe-area-inset-top) + 72px)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></button>
+    <div class="globo abajo">
+      <b id="guiaT">Cargando la cámara…</b>
+      <span id="guiaS">Dale permiso a la cámara cuando te pregunte.</span>
+      <div class="barra"><i id="calib"></i></div>
+      <div class="chips"><span id="cI">Izquierda</span><span id="cC" class="on">Centro</span><span id="cD">Derecha</span><span id="cS">Brinco</span><span id="cA">Agachado</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. botones -->
+<section class="pant oculto" id="pBotones">
+  <div class="cab"><span class="punto"></span><h1 style="color:#1D1D1F;font-size:18px">Control de la tele</h1></div>
+  <div class="pad">
+    <button class="ancho" data-m="salto">Brincar<small>o deslizá para arriba</small></button>
+    <button data-m="izq">Izquierda</button><button data-m="der">Derecha</button>
+    <button class="ancho" data-m="agacha">Agacharse<small>o deslizá para abajo</small></button>
+  </div>
+  <div class="pie"><button class="btn gris" data-m="pausa">Pausa</button><button class="btn" data-m="jugar">Jugar</button></div>
+</section>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="js/cel.js"></script>
+</body>
+</html>

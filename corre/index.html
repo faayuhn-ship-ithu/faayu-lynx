@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corré, Cipote · Faayu (prueba en la tele)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat+Alternates:wght@700;800;900&family=Nunito+Sans:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#87CDEB;font-family:'Nunito Sans',system-ui,sans-serif;color:#1D1D1F}
+canvas#juego{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:2.2vh;right:2vw;display:flex;flex-direction:column;align-items:flex-end;gap:1vh;pointer-events:none}
+.pill{display:flex;align-items:center;gap:.6vw;background:rgba(20,22,40,.82);color:#fff;border-radius:1.6vh;padding:.8vh 1.4vw;font-weight:900;font-size:3.6vh;letter-spacing:.04em;box-shadow:0 .4vh 1.2vh rgba(0,0,0,.25)}
+.pill .x{color:#FFD23F;font-size:3vh}
+.estrella{width:3.4vh;height:3.4vh}
+.moneda{width:3.2vh;height:3.2vh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE58A,#F5B70A 60%,#C98800);display:flex;align-items:center;justify-content:center;font-size:2vh;color:#8A5A00;font-weight:900}
+.pausa{position:fixed;top:2.2vh;left:2vw;width:7vh;height:7vh;border-radius:1.6vh;background:#6FB8F5;border:.4vh solid #fff;box-shadow:0 .4vh 1vh rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:.9vh;cursor:pointer}
+.pausa i{width:1.3vh;height:3.4vh;background:#fff;border-radius:.4vh;display:block}
+.cel{position:fixed;left:2vw;bottom:2.2vh;display:flex;align-items:center;gap:.8vw;background:rgba(255,255,255,.88);border-radius:3vh;padding:.8vh 1.4vw .8vh .8vw;font-weight:800;font-size:2.2vh;box-shadow:0 .4vh 1vh rgba(0,0,0,.15)}
+.cel b{width:1.4vh;height:1.4vh;border-radius:50%;background:#C9C8CE}
+.cel.on b{background:#16A34A}
+#esqueleto{position:fixed;right:2vw;bottom:2.2vh;width:14vh;height:18vh;border-radius:1.6vh;background:rgba(20,22,40,.55);display:none}
+.capa{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(229,38,46,.0),rgba(20,22,40,.35))}
+.tarjeta{background:#fff;border-radius:4vh;padding:4.5vh 5vw;display:flex;gap:4vw;align-items:center;box-shadow:0 2vh 6vh rgba(0,0,0,.25);max-width:92vw}
+.titulo{font-family:'Montserrat Alternates',sans-serif;font-weight:900;font-size:9vh;line-height:1;color:#E5262E;letter-spacing:-.02em;margin:0}
+.sub{font-size:2.8vh;font-weight:800;color:#3A3A3C;margin:1.4vh 0 3vh}
+.pasos{display:flex;flex-direction:column;gap:1.6vh;font-size:2.5vh;font-weight:800}
+.pasos div{display:flex;align-items:center;gap:1.2vw}
+.pasos span{flex:none;width:4.4vh;height:4.4vh;border-radius:50%;background:#E5262E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:2.4vh}
+.qr{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.qr img{width:26vh;height:26vh;image-rendering:pixelated;border-radius:1.6vh}
+.codigo{font-weight:900;font-size:6vh;letter-spacing:.3em;color:#1D1D1F;padding-left:.3em}
+.mini{font-size:2vh;font-weight:800;color:#6E6E73;text-align:center}
+.boton{margin-top:3vh;display:inline-flex;align-items:center;justify-content:center;height:6.6vh;padding:0 3vw;border-radius:3.3vh;background:#E5262E;color:#fff;font-weight:900;font-size:2.6vh;border:0;cursor:pointer}
+.gris{background:#EFEFF1;color:#1D1D1F}
+.cuenta{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Montserrat Alternates',sans-serif;font-weight:900;font-size:30vh;color:#fff;text-shadow:0 1vh 3vh rgba(0,0,0,.35);pointer-events:none}
+.aviso{position:fixed;left:50%;top:14vh;transform:translateX(-50%);background:rgba(20,22,40,.82);color:#fff;font-weight:900;font-size:3vh;padding:1.2vh 2.4vw;border-radius:3vh;pointer-events:none;display:none;white-space:nowrap}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="juego"></canvas>
+
+<button class="pausa" id="btnPausa" aria-label="Pausa"><i></i><i></i></button>
+<div class="hud">
+  <div class="pill"><span class="x" id="mult">x1</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#FFD23F" stroke="#C98800" stroke-width="1.2"/></svg><span id="puntos">00000</span></div>
+  <div class="pill"><span id="monedas">0</span><span class="moneda">L</span></div>
+</div>
+<div class="cel" id="estadoCel"><b></b><span id="estadoTxt">Esperando el cel…</span></div>
+<canvas id="esqueleto" width="140" height="180"></canvas>
+<div class="aviso" id="aviso"></div>
+
+<div class="capa" id="inicio">
+  <div class="tarjeta">
+    <div>
+      <h1 class="titulo">Corré, Cipote</h1>
+      <p class="sub">Corré por la colonia, agarrá las monedas y no te dejés agarrar por el rapidito.</p>
+      <div class="pasos">
+        <div><span>1</span>Escaneá el código con el cel (o abrí el link y poné el número)</div>
+        <div><span>2</span>Pará el cel frente a vos, a unos 2 metros</div>
+        <div><span>3</span>Movete a los lados, brincá y agachate</div>
+      </div>
+      <button class="boton gris" id="btnTeclado">Probar con el teclado</button>
+    </div>
+    <div class="qr">
+      <img id="qr" alt="Código QR para conectar el cel">
+      <div class="codigo" id="codigo">····</div>
+      <div class="mini" id="link"></div>
+    </div>
+  </div>
+</div>
+
+<div class="capa oculto" id="fin">
+  <div class="tarjeta" style="flex-direction:column;gap:0;text-align:center">
+    <h1 class="titulo" id="finTitulo">¡Te agarró el rapidito!</h1>
+    <p class="sub" id="finSub">Hiciste 0 puntos</p>
+    <div class="pasos"><div style="justify-content:center"><span><svg width="60%" height="60%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 11V5M12 10V3.5M17 11V5M5 13l3 6h8l3-8"/></svg></span>Levantá las dos manos para jugar otra vez</div></div>
+    <button class="boton" id="btnOtra">Otra vez</button>
+  </div>
+</div>
+
+<div class="cuenta oculto" id="cuenta">3</div>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="js/juego.js"></script>
+</body>
+</html>
