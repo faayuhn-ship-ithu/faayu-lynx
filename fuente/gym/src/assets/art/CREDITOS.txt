@@ -1,0 +1,3 @@
+Dibujos de ejercicios: Workout Guide (https://github.com/bryllim/workout-guide) de Bryl Lim, basados en Everkinetic (https://github.com/everkinetic/data), y Open Exercise Art de Alex Mollard.
+Licencia: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Cambios: recortados al tamaño del dibujo, pintados en un color y convertidos a PNG para Faayu. Estos PNG siguen bajo CC BY-SA 4.0.
