@@ -10,9 +10,14 @@ const ROJO = 0xE5262E;
 
 // ---------------- render y escena ----------------
 const canvas = $('juego');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+} catch (e) {
+  setTimeout(() => aviso('Este navegador no puede mostrar el juego en 3D. Probá con Chrome o Edge.'), 0);
+}
 const escena = new THREE.Scene();
 const CIELO = new THREE.Color(0x9ED8F2);
 escena.background = fondoCielo();
@@ -312,7 +317,7 @@ let antes = performance.now();
 function ciclo(ahora) {
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora;
   const w = innerWidth, h = innerHeight;
-  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
+  if (renderer && canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
 
   const corriendo = estado === 'jugando';
   const v = corriendo ? velocidad : estado === 'espera' ? 7 : 0;
@@ -370,7 +375,7 @@ function ciclo(ahora) {
   const tx = x * 0.55 + (Math.random() - 0.5) * temblor * 0.6;
   camara.position.set(tx, 4.6 + y * 0.35, 7.8);
   camara.lookAt(x * 0.45, 1.4 + y * 0.2, -8);
-  renderer.render(escena, camara);
+  if (renderer) renderer.render(escena, camara);
   if (corriendo || estado === 'fin') actualizarHUD();
   requestAnimationFrame(ciclo);
 }
@@ -418,7 +423,7 @@ function conectar(intento = 0) {
     c.on('close', () => { estadoCel(false, 'Se desconectó el cel'); esq.style.display = 'none'; if (estado === 'jugando') pausar(); });
   });
   peer.on('disconnected', () => peer.reconnect());
-  peer.on('error', (e) => { if (e.type === 'unavailable-id' && intento < 5) { peer.destroy(); conectar(intento + 1); } else estadoCel(false, 'Sin conexión · revisá el internet'); });
+  peer.on('error', (e) => { if (e.type === 'unavailable-id' && intento < 5) { peer.destroy(); conectar(intento + 1); } else { estadoCel(false, 'Sin conexión con el servidor de prueba · revisá el internet'); $('codigo').textContent = 'sin red'; } });
 }
 conectar();
 reiniciar();
