@@ -317,7 +317,7 @@ let antes = performance.now();
 function ciclo(ahora) {
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora;
   const w = innerWidth, h = innerHeight;
-  if (renderer && canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
+  if (renderer && (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio()))) { renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
 
   const corriendo = estado === 'jugando';
   const v = corriendo ? velocidad : estado === 'espera' ? 7 : 0;
