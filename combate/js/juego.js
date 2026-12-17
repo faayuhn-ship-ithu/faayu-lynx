@@ -258,17 +258,28 @@ function traje(p, color, nombre) {
   const sw = dist(p[11], p[12]); if (sw < 14) return null;
   const formas = { cabeza: null, torso: null, miembros: [] };
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // piernas y brazos
-  const segs = [[23, 25, 0.42], [25, 27, 0.36], [24, 26, 0.42], [26, 28, 0.36], [11, 13, 0.34], [13, 15, 0.3], [12, 14, 0.34], [14, 16, 0.3]];
+  // piernas y brazos: piezas de armadura con brillo
+  const segs = [[23, 25, 0.44], [25, 27, 0.38], [24, 26, 0.44], [26, 28, 0.38], [11, 13, 0.36], [13, 15, 0.32], [12, 14, 0.36], [14, 16, 0.32]];
   for (const [a, b, g] of segs) {
     if (!ve(p, a, b)) continue;
-    const w = sw * g;
-    ctx.strokeStyle = OSCURO; ctx.lineWidth = w + 4; ctx.beginPath(); ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); ctx.stroke();
-    ctx.strokeStyle = GRAFITO; ctx.lineWidth = w; ctx.stroke();
-    ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, w * 0.16); ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
-    formas.miembros.push({ a: p[a], b: p[b], w });
+    const w = sw * g, A = p[a], B = p[b];
+    const ang = Math.atan2(B.y - A.y, B.x - A.x), L = Math.hypot(B.x - A.x, B.y - A.y);
+    ctx.save(); ctx.translate(A.x, A.y); ctx.rotate(ang);
+    const gl = ctx.createLinearGradient(0, -w / 2, 0, w / 2); gl.addColorStop(0, '#4B5059'); gl.addColorStop(0.45, GRAFITO); gl.addColorStop(1, OSCURO);
+    ctx.fillStyle = gl; ctx.strokeStyle = OSCURO; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-w * 0.1, -w / 2, L + w * 0.2, w, w / 2); ctx.fill(); ctx.stroke();
+    // placa central y franja del equipo
+    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.roundRect(L * 0.18, -w * 0.36, L * 0.56, w * 0.42, w * 0.18); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(L * 0.22, w * 0.12, L * 0.46, Math.max(2.5, w * 0.13), 2); ctx.fill();
+    ctx.restore();
+    formas.miembros.push({ a: A, b: B, w });
   }
-  for (const k of [13, 14, 25, 26]) if (ve(p, k)) { ctx.fillStyle = GRAF2; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, sw * 0.17, 0, 7); ctx.fill(); ctx.strokeStyle = OSCURO; ctx.lineWidth = 2; ctx.stroke(); }
+  for (const k of [13, 14, 25, 26]) if (ve(p, k)) {
+    const rr = sw * 0.17, gk = ctx.createRadialGradient(p[k].x - rr * 0.3, p[k].y - rr * 0.3, 1, p[k].x, p[k].y, rr);
+    gk.addColorStop(0, '#5A606A'); gk.addColorStop(1, GRAFITO);
+    ctx.fillStyle = gk; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, rr, 0, 7); ctx.fill(); ctx.strokeStyle = OSCURO; ctx.lineWidth = 2; ctx.stroke();
+  }
+  for (const k of [15, 16]) if (ve(p, k)) { ctx.fillStyle = OSCURO; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, sw * 0.13, 0, 7); ctx.fill(); }
   // torso (si no se ven las caderas, se alarga)
   const abajo = (h, s) => (ve(p, h) ? p[h] : { x: p[s].x, y: p[s].y + sw * 1.35 });
   const c23 = abajo(23, 11), c24 = abajo(24, 12);
@@ -283,7 +294,10 @@ function traje(p, color, nombre) {
   const pc = { x: m.x + (mb.x - m.x) * 0.38, y: m.y + (mb.y - m.y) * 0.38 };
   ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, sw * 0.07);
   ctx.beginPath(); ctx.moveTo(m.x - sw * 0.28, m.y + sw * 0.1); ctx.lineTo(pc.x, pc.y); ctx.lineTo(m.x + sw * 0.28, m.y + sw * 0.1); ctx.stroke();
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(mb.x - sw * 0.42, mb.y - sw * 0.16, sw * 0.84, sw * 0.12);
+  // cinturón y bolsas del chaleco
+  ctx.fillStyle = OSCURO; ctx.beginPath(); ctx.roundRect(mb.x - sw * 0.5, mb.y - sw * 0.2, sw, sw * 0.14, 3); ctx.fill();
+  ctx.fillStyle = '#41454D'; ctx.strokeStyle = OSCURO; ctx.lineWidth = 1.5;
+  for (const dx of [-0.32, -0.1, 0.12]) { ctx.beginPath(); ctx.roundRect(mb.x + sw * dx, mb.y - sw * 0.46, sw * 0.19, sw * 0.24, 3); ctx.fill(); ctx.stroke(); }
   // hombreras
   for (const k of [11, 12]) { ctx.fillStyle = GRAF2; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, sw * 0.23, 0, 7); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); }
   // casco: tapa toda la cara
@@ -293,6 +307,9 @@ function traje(p, color, nombre) {
   ctx.fillStyle = OSCURO; ctx.beginPath(); ctx.ellipse(hc.x, hc.y + r * 0.95, r * 0.45, r * 0.4, 0, 0, 7); ctx.fill();
   const gh = ctx.createRadialGradient(hc.x - r * 0.35, hc.y - r * 0.45, r * 0.1, hc.x, hc.y, r * 1.1); gh.addColorStop(0, '#4A4F58'); gh.addColorStop(1, '#1E2126');
   ctx.fillStyle = gh; ctx.beginPath(); ctx.arc(hc.x, hc.y, r, 0, 7); ctx.fill(); ctx.strokeStyle = OSCURO; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#2E3238';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.roundRect(hc.x + sx * r * 0.82 - r * 0.2, hc.y - r * 0.1, r * 0.4, r * 0.55, r * 0.15); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.beginPath(); ctx.arc(hc.x, hc.y, r * 0.78, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
   const vw2 = r * 1.5, vh2 = r * 0.56, vx = hc.x - vw2 / 2, vy = hc.y - vh2 * 0.35;
   const gv = ctx.createLinearGradient(0, vy, 0, vy + vh2); gv.addColorStop(0, '#0B0C0E'); gv.addColorStop(1, '#2A2D33');
   ctx.fillStyle = gv; ctx.beginPath(); ctx.roundRect(vx, vy, vw2, vh2, vh2 / 2); ctx.fill();
