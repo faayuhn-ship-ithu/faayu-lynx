@@ -114,6 +114,7 @@ let gatillo = false;
 const alGatillo = (on) => (ev) => {
   ev.preventDefault(); gatillo = on;
   if (modoJuego === 'solo') motor?.accion('gatillo', { on });
+  else if (on && modoJuego) disparar(ahora()); // el primer tiro sale al tocar, aunque el toque sea cortito
   if (!on) yaDisparo = false;
 };
 ['fuegoI', 'fuegoD'].forEach((id) => {
