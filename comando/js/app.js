@@ -1,5 +1,4 @@
 // Comando Catracho · página que sostiene el juego: cámara, giroscopio, motor 3D y las pantallas en Lynx encima.
-import { crearMotor } from './motor.js';
 import { crearSonido } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,16 +10,41 @@ const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(guarda
 let lv = null;
 const enviarALynx = (nombre, datos) => { try { lv?.sendGlobalEvent(nombre, [datos]); } catch { /* aún no carga */ } };
 
+// ?debug: muestra errores en pantalla para revisar en el teléfono
+const DEBUG = location.search.includes('debug');
+const notas = [];
+function nota(t) {
+  if (!DEBUG) return;
+  notas.push(String(t)); let el = $('debug');
+  if (!el) { el = document.createElement('pre'); el.id = 'debug'; el.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99;margin:0;max-height:40vh;overflow:auto;background:rgba(0,0,0,.75);color:#fff;font:11px monospace;padding:6px;pointer-events:none'; document.body.appendChild(el); }
+  el.textContent = notas.slice(-14).join('\n');
+}
+addEventListener('error', (e) => nota('error: ' + (e.message || e)));
+addEventListener('unhandledrejection', (e) => nota('promesa: ' + (e.reason?.message || e.reason)));
+
 const sonido = crearSonido();
-const motor = crearMotor({
-  lienzo: $('lienzo'),
-  capa: $('capa'),
-  sonido,
-  enviar(nombre, datos) {
-    if (nombre === 'fin' && datos.puntos > (guardado.record || 0)) { guardado.record = datos.puntos; guardar(); }
-    enviarALynx(nombre, datos);
-  },
-});
+let motor = null;
+async function cargarMotor() {
+ try {
+  const { crearMotor } = await import('./motor.js');
+  motor = crearMotor({
+    lienzo: $('lienzo'),
+    capa: $('capa'),
+    sonido,
+    enviar(nombre, datos) {
+      if (nombre === 'fin' && datos.puntos > (guardado.record || 0)) { guardado.record = datos.puntos; guardar(); }
+      enviarALynx(nombre, datos);
+    },
+  });
+  nota('motor listo');
+ } catch (err) {
+  nota('motor: ' + err.message);
+ }
+}
+const accion = (n, d) => {
+  if (motor) motor.accion(n, d);
+  else if (n === 'empezar') enviarALynx('aviso', { texto: 'Este teléfono no pudo abrir el 3D', grande: true });
+};
 
 // ───── permisos: tienen que pedirse dentro de un toque del jugador ─────
 let armado = false, preparado = null;
@@ -51,8 +75,8 @@ async function pedirPermisos() {
     video.classList.add('prendida');
     camara = true;
   } catch { camara = false; }
-  if (giro) motor.activarGiro();
-  motor.verCuarto(!camara);
+  if (giro) motor?.activarGiro();
+  motor?.verCuarto(!camara);
   preparado = { camara, giro };
   enviarALynx('listo', preparado);
 }
@@ -84,13 +108,13 @@ function alPedir(n, d) {
     }
     case 'empezar':
       document.body.classList.add('jugando');
-      motor.accion('empezar', d);
+      accion('empezar', d);
       break;
     case 'salir':
       document.body.classList.remove('jugando');
-      motor.accion('salir', d);
+      accion('salir', d);
       break;
-    default: motor.accion(n, d);
+    default: accion(n, d);
   }
 }
 
@@ -99,16 +123,16 @@ const teclas = { ' ': 'gatillo', r: 'recargar', g: 'granada', q: 'cambiarArma', 
 addEventListener('keydown', (ev) => {
   if (!document.body.classList.contains('jugando') || ev.repeat) return;
   const k = ev.key.toLowerCase();
-  if (k === ' ') { ev.preventDefault(); motor.accion('gatillo', { on: true }); }
-  else if (k === 'escape') { motor.accion('pausa', {}); enviarALynx('pausar', {}); }
-  else if (teclas[k]) motor.accion(teclas[k], {});
+  if (k === ' ') { ev.preventDefault(); accion('gatillo', { on: true }); }
+  else if (k === 'escape') { accion('pausa', {}); enviarALynx('pausar', {}); }
+  else if (teclas[k]) accion(teclas[k], {});
 });
-addEventListener('keyup', (ev) => { if (ev.key === ' ') motor.accion('gatillo', { on: false }); });
+addEventListener('keyup', (ev) => { if (ev.key === ' ') accion('gatillo', { on: false }); });
 let raton = null;
 addEventListener('mousedown', (ev) => { if (ev.button === 2) raton = { x: ev.clientX, y: ev.clientY }; });
 addEventListener('mousemove', (ev) => {
   if (!raton) return;
-  motor.accion('mirar', { dx: ev.clientX - raton.x, dy: ev.clientY - raton.y });
+  accion('mirar', { dx: ev.clientX - raton.x, dy: ev.clientY - raton.y });
   raton = { x: ev.clientX, y: ev.clientY };
 });
 addEventListener('mouseup', () => { raton = null; });
@@ -116,7 +140,7 @@ addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 // si se va de la app, pausa
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && document.body.classList.contains('jugando')) { motor.accion('pausa', {}); enviarALynx('pausar', {}); }
+  if (document.hidden && document.body.classList.contains('jugando')) { accion('pausa', {}); enviarALynx('pausar', {}); }
 });
 
 // ───── arranca Lynx encima ─────
@@ -137,7 +161,9 @@ async function arrancar() {
     alPedir(datos.n, d);
   };
   lv.setAttribute('url', './comando.web.bundle');
+  nota('lynx creado');
   lv.style.cssText = 'height:100vh;width:100vw;display:block;position:fixed;inset:0;z-index:3;background:transparent';
   document.body.appendChild(lv);
 }
-arrancar();
+arrancar().catch((e) => nota('arrancar: ' + e.message));
+cargarMotor();
