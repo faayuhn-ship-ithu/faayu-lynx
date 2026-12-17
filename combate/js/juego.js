@@ -58,6 +58,11 @@ function feed(texto) {
 }
 
 // ───────── permisos (siempre dentro de un toque) ─────────
+const conTiempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
+if (location.search.includes('debug')) {
+  addEventListener('error', (e) => alert('error: ' + e.message));
+  addEventListener('unhandledrejection', (e) => alert('promesa: ' + (e.reason?.message || e.reason)));
+}
 let permisos = null;
 const giroData = { beta: 90, gamma: 0, hay: false };
 async function pedirPermisos() {
@@ -66,19 +71,19 @@ async function pedirPermisos() {
   let giro = false, camara = false;
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      giro = (await DeviceOrientationEvent.requestPermission()) === 'granted';
+      giro = (await conTiempo(DeviceOrientationEvent.requestPermission(), 20000)) === 'granted';
     } else giro = typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   } catch { giro = false; }
   if (giro) addEventListener('deviceorientation', (e) => { if (e.beta != null) { giroData.beta = e.beta; giroData.gamma = e.gamma; giroData.hay = true; } });
   try {
     const el = document.documentElement;
     if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) {
-      await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-      await screen.orientation?.lock?.('landscape').catch(() => {});
+      await conTiempo(el.requestFullscreen({ navigationUI: 'hide' }), 2000).catch(() => {});
+      await conTiempo(screen.orientation?.lock?.('landscape') || Promise.resolve(), 2000).catch(() => {});
     }
   } catch { /* el iPhone no deja */ }
   try {
-    const flujo = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const flujo = await conTiempo(navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }), 15000);
     video.srcObject = flujo; await video.play().catch(() => {}); camara = true;
   } catch { camara = false; }
   permisos = { giro, camara };
@@ -652,7 +657,7 @@ $('bOtra').onclick = () => {
 $('bSalirFin').onclick = () => { location.href = location.pathname; };
 
 // ───────── botones del inicio ─────────
-$('bSolo').onclick = () => { miNombre(); empezarSolo().catch(() => {}); };
+$('bSolo').onclick = () => { miNombre(); empezarSolo().catch((e) => alert('No arrancó: ' + e.message)); };
 $('bPractica').onclick = () => { miNombre(); empezarPractica(); };
 $('bCrear').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); crearPartida(); };
 $('bUnirse').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); unirme(); };
