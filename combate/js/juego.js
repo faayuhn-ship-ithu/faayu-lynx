@@ -1,0 +1,658 @@
+// Combate en Casa · demo de prueba de Faayu.
+// Solo: drones 3D del motor de Comando Catracho. Práctica y partida: la cámara detecta a la persona,
+// le pone el traje encima y los teléfonos se hablan por PeerJS (en la app final: LiveKit en el servidor de Faayu).
+import { crearSonido } from '../../comando/js/sonido.js?v=2';
+
+const $ = (id) => document.getElementById(id);
+const body = document.body;
+const video = $('video');
+const sonido = crearSonido();
+const ahora = () => performance.now();
+const az = (a, b) => a + Math.random() * (b - a);
+
+const ARMAS = {
+  vibora: { nombre: 'Víbora', motor: 'pistola', son: 'pistola', danio: 20, cabeza: 40, cad: 3.2, auto: false, carg: 12, recarga: 1.1 },
+  rayo: { nombre: 'Rayo', motor: 'rifle', son: 'rifle', danio: 9, cabeza: 18, cad: 9, auto: true, carg: 30, recarga: 1.8 },
+};
+const NOMBRE_MOTOR = { pistola: 'Víbora', rifle: 'Rayo' };
+const DURACION = 180000;
+const GUARDA = 'faayu-combate';
+const guardado = (() => { try { return JSON.parse(localStorage.getItem(GUARDA) || '{}'); } catch { return {}; } })();
+const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(guardado)); } catch { /* sin espacio */ } };
+
+let armaId = guardado.arma && ARMAS[guardado.arma] ? guardado.arma : 'vibora';
+let modoJuego = null; // 'solo' | 'practica' | 'red'
+
+// ───────── pantallas ─────────
+function ver(id) {
+  ['inicio', 'sala', 'fin'].forEach((p) => $(p).classList.toggle('oculto', p !== id));
+  body.classList.toggle('jugando', id === null);
+}
+$('nombre').value = guardado.nombre || '';
+const qsCodigo = new URLSearchParams(location.search).get('codigo');
+if (qsCodigo) $('codigoIn').value = qsCodigo.toUpperCase().slice(0, 4);
+function miNombre() {
+  const n = ($('nombre').value || '').trim().slice(0, 14) || 'Jugador';
+  guardado.nombre = n; guardar(); return n;
+}
+document.querySelectorAll('#armas .chip').forEach((b) => {
+  b.classList.toggle('si', b.dataset.arma === armaId);
+  b.onclick = () => {
+    armaId = b.dataset.arma; guardado.arma = armaId; guardar();
+    document.querySelectorAll('#armas .chip').forEach((x) => x.classList.toggle('si', x === b));
+  };
+});
+
+// ───────── avisos y feed ─────────
+let avisoT = 0;
+function aviso(texto, claro = false, ms = 2200) {
+  const el = $('aviso');
+  el.textContent = texto; el.classList.toggle('claro', claro); el.classList.remove('oculto'); el.style.opacity = 1;
+  clearTimeout(avisoT); avisoT = setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.classList.add('oculto'), 300); }, ms);
+}
+function feed(texto) {
+  const f = $('feed'); const s = document.createElement('span');
+  s.className = 'gl'; s.textContent = texto; f.prepend(s);
+  while (f.children.length > 3) f.lastChild.remove();
+  setTimeout(() => s.remove(), 4500);
+}
+
+// ───────── permisos (siempre dentro de un toque) ─────────
+let permisos = null;
+const giroData = { beta: 90, gamma: 0, hay: false };
+async function pedirPermisos() {
+  if (permisos) return permisos;
+  sonido.iniciar();
+  let giro = false, camara = false;
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      giro = (await DeviceOrientationEvent.requestPermission()) === 'granted';
+    } else giro = typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  } catch { giro = false; }
+  if (giro) addEventListener('deviceorientation', (e) => { if (e.beta != null) { giroData.beta = e.beta; giroData.gamma = e.gamma; giroData.hay = true; } });
+  try {
+    const el = document.documentElement;
+    if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) {
+      await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      await screen.orientation?.lock?.('landscape').catch(() => {});
+    }
+  } catch { /* el iPhone no deja */ }
+  try {
+    const flujo = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    video.srcObject = flujo; await video.play().catch(() => {}); camara = true;
+  } catch { camara = false; }
+  permisos = { giro, camara };
+  if (!camara) aviso('Sin cámara: se juega en el cuarto de práctica', true, 3500);
+  return permisos;
+}
+const mirandoPiso = () => giroData.hay && -Math.cos(giroData.beta * Math.PI / 180) * Math.cos(giroData.gamma * Math.PI / 180) < -0.6;
+
+// ───────── HUD común ─────────
+function ponerVida(v) {
+  v = Math.max(0, Math.round(v));
+  $('vidaNum').textContent = v;
+  const b = $('vidaBarra'); b.style.width = v + '%'; b.style.background = v < 30 ? '#E5262E' : '#16803C';
+}
+function ponerBalas(n, max, nombre) { $('balasN').textContent = n; $('balasMax').textContent = '/ ' + max; $('armaNom').textContent = nombre; }
+function ponerReloj(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  $('reloj').lastElementChild.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+let gatillo = false;
+const alGatillo = (on) => (ev) => {
+  ev.preventDefault(); gatillo = on;
+  if (modoJuego === 'solo') motor?.accion('gatillo', { on });
+  if (!on) yaDisparo = false;
+};
+['fuegoI', 'fuegoD'].forEach((id) => {
+  const b = $(id);
+  b.addEventListener('pointerdown', alGatillo(true));
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, alGatillo(false)));
+});
+$('bRecargar').onclick = () => {
+  if (modoJuego === 'solo') motor?.accion(estadoSolo.caja ? 'agarrar' : 'recargar');
+  else recargarPvp();
+};
+$('bPausa').onclick = () => { if (confirm('¿Salir de la partida?')) location.href = location.pathname; };
+addEventListener('keydown', (e) => {
+  if (!body.classList.contains('jugando') || e.repeat) return;
+  if (e.key === ' ') { e.preventDefault(); alGatillo(true)(e); }
+  if (e.key.toLowerCase() === 'r') $('bRecargar').onclick();
+});
+addEventListener('keyup', (e) => { if (e.key === ' ') alGatillo(false)(e); });
+
+// ───────── SOLO: drones del motor 3D ─────────
+let motor = null, estadoSolo = {}, soloInicio = 0, soloTimer = 0;
+async function cargarMotor() {
+  if (motor) return motor;
+  const { crearMotor } = await import('../../comando/js/motor.js?v=2');
+  motor = crearMotor({ lienzo: $('lienzo'), capa: $('capa'), sonido, enviar: alMotor });
+  return motor;
+}
+function alMotor(n, d) {
+  if (n === 'estado') {
+    estadoSolo = d;
+    ponerVida(d.vida);
+    ponerBalas(d.recargando ? '…' : d.cargador, d.max, NOMBRE_MOTOR[d.arma] || d.nombreArma);
+    $('marcador').textContent = d.descanso ? `Siguiente oleada en ${d.descanso}` : `${d.titulo} · quedan ${d.quedan}`;
+    $('jefe').classList.toggle('oculto', !d.jefe);
+    if (d.jefe) { $('jefeNom').textContent = d.jefe.nombre; $('jefeBarra').style.width = (d.jefe.vida / d.jefe.max * 100) + '%'; }
+    $('bRecargar').classList.toggle('prende', !!d.caja || (d.cargador === 0 && !d.recargando));
+  } else if (n === 'aviso') aviso(d.texto, !d.grande);
+  else if (n === 'fin') {
+    clearInterval(soloTimer);
+    if (d.puntos > (guardado.record || 0)) { guardado.record = d.puntos; guardar(); }
+    mostrarFin({
+      titulo: d.gano ? '¡Victoria!' : 'Derrota', rojo: d.gano,
+      sub: d.gano ? `Bajaste todos los drones y al jefe · ${d.puntos} puntos` : `Llegaste a la oleada ${d.oleada} · ${d.puntos} puntos`,
+      tabla: [{ nombre: miNombre(), team: 'r', bajas: d.bajas, extra: `${d.puntos} pts` }],
+      stats: [[d.bajas, 'Drones'], [d.precision + ' %', 'Puntería'], ['+' + d.xp, 'XP']],
+      texto: `Bajé ${d.bajas} drones y saqué ${d.puntos} puntos en Combate en Casa de Faayu. ¿Me ganás?`,
+    });
+  }
+}
+async function empezarSolo() {
+  modoJuego = 'solo';
+  const p = await pedirPermisos();
+  await cargarMotor().catch((e) => { aviso('Este teléfono no pudo abrir el 3D'); throw e; });
+  if (p.giro) motor.activarGiro();
+  motor.verCuarto(!p.camara);
+  body.classList.add('modo-solo'); body.classList.remove('modo-red');
+  ver(null);
+  $('marcador').textContent = '';
+  motor.accion('empezar', { arma: ARMAS[armaId].motor });
+  soloInicio = ahora(); clearInterval(soloTimer);
+  soloTimer = setInterval(() => ponerReloj(ahora() - soloInicio), 500);
+  if (!p.giro) aviso('Arrastrá el dedo en la pantalla para apuntar', true, 3500);
+}
+// sin giroscopio (compu): arrastrar para mirar
+let arrastre = null;
+addEventListener('pointerdown', (e) => { if (modoJuego === 'solo' && !permisos?.giro && e.target.tagName === 'CANVAS') arrastre = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', (e) => {
+  if (!arrastre) return;
+  motor?.accion('mirar', { dx: e.clientX - arrastre.x, dy: e.clientY - arrastre.y }); arrastre = { x: e.clientX, y: e.clientY };
+});
+addEventListener('pointerup', () => { arrastre = null; });
+
+// ───────── CÁMARA + TRAJE (práctica y partida) ─────────
+let landmarker = null, cargandoPose = null;
+function cargarPose() {
+  if (cargandoPose) return cargandoPose;
+  cargandoPose = (async () => {
+    const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const vision = await import(`${V}/vision_bundle.mjs`);
+    const files = await vision.FilesetResolver.forVisionTasks(`${V}/wasm`);
+    const opciones = (delegate) => ({
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate },
+      runningMode: 'VIDEO', numPoses: 3, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opciones('GPU')); }
+    catch { landmarker = await vision.PoseLandmarker.createFromOptions(files, opciones('CPU')); }
+  })();
+  return cargandoPose;
+}
+
+const lienzo = $('pvp'); const ctx = lienzo.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function medir() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; lienzo.width = W * dpr; lienzo.height = H * dpr; }
+addEventListener('resize', medir); medir();
+
+let poses = [], ultimaPose = 0, suaves = [];
+function detectar(t) {
+  if (!landmarker || video.readyState < 2 || t - ultimaPose < 45) return;
+  ultimaPose = t;
+  try {
+    const r = landmarker.detectForVideo(video, t);
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
+    const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+    const nuevas = (r.landmarks || []).map((lm) => lm.map((p) => ({ x: ox + p.x * vw * s, y: oy + p.y * vh * s, v: p.visibility ?? 1 })));
+    // suaviza contra la pose más cercana del cuadro anterior
+    poses = nuevas.map((p) => {
+      const c = p[11] && p[12] ? { x: (p[11].x + p[12].x) / 2, y: (p[11].y + p[12].y) / 2 } : p[0];
+      let mejor = null, md = 1e9;
+      for (const q of suaves) { const d = Math.hypot(q.c.x - c.x, q.c.y - c.y); if (d < md) { md = d; mejor = q; } }
+      if (mejor && md < 160) return { c, p: p.map((pt, i) => ({ x: mejor.p[i].x * 0.45 + pt.x * 0.55, y: mejor.p[i].y * 0.45 + pt.y * 0.55, v: pt.v })) };
+      return { c, p };
+    });
+    suaves = poses;
+  } catch { /* cuadro perdido */ }
+}
+
+const GRAFITO = '#2B2E34', GRAF2 = '#3A3E46', OSCURO = '#17191C';
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const ve = (p, ...i) => i.every((k) => p[k] && p[k].v > 0.35);
+function traje(p, color, nombre) {
+  if (!ve(p, 11, 12)) return null;
+  const sw = dist(p[11], p[12]); if (sw < 14) return null;
+  const formas = { cabeza: null, torso: null, miembros: [] };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // piernas y brazos
+  const segs = [[23, 25, 0.42], [25, 27, 0.36], [24, 26, 0.42], [26, 28, 0.36], [11, 13, 0.34], [13, 15, 0.3], [12, 14, 0.34], [14, 16, 0.3]];
+  for (const [a, b, g] of segs) {
+    if (!ve(p, a, b)) continue;
+    const w = sw * g;
+    ctx.strokeStyle = OSCURO; ctx.lineWidth = w + 4; ctx.beginPath(); ctx.moveTo(p[a].x, p[a].y); ctx.lineTo(p[b].x, p[b].y); ctx.stroke();
+    ctx.strokeStyle = GRAFITO; ctx.lineWidth = w; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, w * 0.16); ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
+    formas.miembros.push({ a: p[a], b: p[b], w });
+  }
+  for (const k of [13, 14, 25, 26]) if (ve(p, k)) { ctx.fillStyle = GRAF2; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, sw * 0.17, 0, 7); ctx.fill(); ctx.strokeStyle = OSCURO; ctx.lineWidth = 2; ctx.stroke(); }
+  // torso (si no se ven las caderas, se alarga)
+  const abajo = (h, s) => (ve(p, h) ? p[h] : { x: p[s].x, y: p[s].y + sw * 1.35 });
+  const c23 = abajo(23, 11), c24 = abajo(24, 12);
+  const ensancha = (q, r, f) => ({ x: q.x + (q.x - r.x) * f, y: q.y + (q.y - r.y) * f });
+  const t = [ensancha(p[11], p[12], 0.12), ensancha(p[12], p[11], 0.12), ensancha(c24, c23, 0.05), ensancha(c23, c24, 0.05)];
+  const g = ctx.createLinearGradient(t[0].x, t[0].y, t[3].x, t[3].y); g.addColorStop(0, GRAF2); g.addColorStop(1, GRAFITO);
+  ctx.fillStyle = g; ctx.strokeStyle = OSCURO; ctx.lineWidth = 3;
+  ctx.beginPath(); t.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); ctx.fill(); ctx.stroke();
+  formas.torso = t;
+  // placa del pecho y la "V" del equipo
+  const m = { x: (t[0].x + t[1].x) / 2, y: (t[0].y + t[1].y) / 2 }, mb = { x: (t[2].x + t[3].x) / 2, y: (t[2].y + t[3].y) / 2 };
+  const pc = { x: m.x + (mb.x - m.x) * 0.38, y: m.y + (mb.y - m.y) * 0.38 };
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, sw * 0.07);
+  ctx.beginPath(); ctx.moveTo(m.x - sw * 0.28, m.y + sw * 0.1); ctx.lineTo(pc.x, pc.y); ctx.lineTo(m.x + sw * 0.28, m.y + sw * 0.1); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(mb.x - sw * 0.42, mb.y - sw * 0.16, sw * 0.84, sw * 0.12);
+  // hombreras
+  for (const k of [11, 12]) { ctx.fillStyle = GRAF2; ctx.beginPath(); ctx.arc(p[k].x, p[k].y, sw * 0.23, 0, 7); ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); }
+  // casco: tapa toda la cara
+  const pts = [0, 7, 8].filter((k) => ve(p, k)).map((k) => p[k]);
+  const hc = pts.length ? { x: pts.reduce((s, q) => s + q.x, 0) / pts.length, y: pts.reduce((s, q) => s + q.y, 0) / pts.length - sw * 0.04 } : { x: m.x, y: m.y - sw * 0.55 };
+  const r = Math.max(sw * 0.36, ve(p, 7, 8) ? dist(p[7], p[8]) * 0.8 : 0);
+  ctx.fillStyle = OSCURO; ctx.beginPath(); ctx.ellipse(hc.x, hc.y + r * 0.95, r * 0.45, r * 0.4, 0, 0, 7); ctx.fill();
+  const gh = ctx.createRadialGradient(hc.x - r * 0.35, hc.y - r * 0.45, r * 0.1, hc.x, hc.y, r * 1.1); gh.addColorStop(0, '#4A4F58'); gh.addColorStop(1, '#1E2126');
+  ctx.fillStyle = gh; ctx.beginPath(); ctx.arc(hc.x, hc.y, r, 0, 7); ctx.fill(); ctx.strokeStyle = OSCURO; ctx.lineWidth = 3; ctx.stroke();
+  const vw2 = r * 1.5, vh2 = r * 0.56, vx = hc.x - vw2 / 2, vy = hc.y - vh2 * 0.35;
+  const gv = ctx.createLinearGradient(0, vy, 0, vy + vh2); gv.addColorStop(0, '#0B0C0E'); gv.addColorStop(1, '#2A2D33');
+  ctx.fillStyle = gv; ctx.beginPath(); ctx.roundRect(vx, vy, vw2, vh2, vh2 / 2); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, r * 0.08); ctx.beginPath(); ctx.moveTo(vx + vh2 * 0.5, vy + vh2 * 0.5); ctx.lineTo(vx + vw2 - vh2 * 0.5, vy + vh2 * 0.5); ctx.stroke();
+  formas.cabeza = { x: hc.x, y: hc.y, r: r * 1.05 };
+  // etiqueta con el nombre
+  if (nombre) {
+    ctx.font = '900 13px NS900, sans-serif'; const tw = ctx.measureText(nombre).width;
+    const ex = hc.x - (tw + 34) / 2, ey = hc.y - r - 36;
+    ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.beginPath(); ctx.roundRect(ex, ey, tw + 34, 26, 13); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(ex + 13, ey + 13, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1D1D1F'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(nombre, ex + 26, ey + 13.5);
+  }
+  return formas;
+}
+function dentroPoli(x, y, pol) {
+  let d = false;
+  for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+    const a = pol[i], b = pol[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) d = !d;
+  }
+  return d;
+}
+function distSeg(px, py, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l));
+  return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+}
+function queToca(f, x, y) {
+  if (!f) return null;
+  if (f.cabeza && Math.hypot(x - f.cabeza.x, y - f.cabeza.y) < f.cabeza.r) return 'cabeza';
+  if (f.torso && dentroPoli(x, y, f.torso)) return 'cuerpo';
+  for (const m of f.miembros) if (distSeg(x, y, m.a, m.b) < m.w / 2 + 4) return 'cuerpo';
+  return null;
+}
+
+// ───────── estado de la partida con cámara ─────────
+const P = { vida: 100, balas: 12, recargando: 0, ultimoTiro: 0, golpe: 0, fogonazo: 0, marca: 0, nums: [], disparos: 0, aciertos: 0, cabezas: 0, bajas: 0,
+  muertoHasta: 0, fin: 0, rival: 100, piso: 0, cajas: [] };
+let yaDisparo = false, formasVisibles = [];
+function empezarPvp() {
+  const a = ARMAS[armaId];
+  Object.assign(P, { vida: 100, balas: a.carg, recargando: 0, golpe: 0, nums: [], disparos: 0, aciertos: 0, cabezas: 0, bajas: 0, muertoHasta: 0, rival: 100, piso: 0 });
+  ponerVida(100); ponerBalas(a.carg, a.carg, a.nombre);
+  $('jefe').classList.add('oculto'); $('muerto').classList.add('oculto');
+  body.classList.add('modo-red'); body.classList.remove('modo-solo');
+  ver(null);
+  if (!landmarker) aviso('Cargando el detector de personas…', true, 4000);
+  cargarPose().then(() => aviso('Apuntale a alguien: le sale el traje', true)).catch(() => aviso('No se pudo cargar el detector'));
+}
+function recargarPvp() {
+  const a = ARMAS[armaId];
+  if (P.recargando > 0 || P.balas === a.carg) return;
+  P.recargando = a.recarga; sonido.recarga(a.recarga); ponerBalas('…', a.carg, a.nombre);
+}
+function disparar(t) {
+  const a = ARMAS[armaId];
+  if (P.vida <= 0 || P.recargando > 0 || t - P.ultimoTiro < 1000 / a.cad) return;
+  if (!a.auto && yaDisparo) return;
+  yaDisparo = true;
+  if (P.balas <= 0) { sonido.vacio(); aviso('Sin balas · Apuntá al piso para agarrar más', true); return; }
+  P.ultimoTiro = t; P.balas--; P.disparos++; P.fogonazo = 1;
+  sonido.disparo(a.son); navigator.vibrate?.(18);
+  ponerBalas(P.balas, a.carg, a.nombre);
+  let parte = null;
+  for (const f of formasVisibles) { parte = queToca(f, W / 2, H / 2); if (parte) break; }
+  if (!parte) return;
+  const danio = parte === 'cabeza' ? a.cabeza : a.danio;
+  P.aciertos++; if (parte === 'cabeza') P.cabezas++;
+  P.marca = 1; sonido.impacto();
+  P.nums.push({ x: W / 2 + 26, y: H / 2 - 30, txt: '+' + danio, t: 0, cab: parte === 'cabeza' });
+  if (modoJuego === 'practica') {
+    P.rival -= danio;
+    if (P.rival <= 0) { P.bajas++; P.rival = 100; feed(`Eliminaste al rival · ${P.bajas}`); sonido.aviso(); }
+    $('marcador').textContent = `Bajas ${P.bajas}`;
+  } else mandarTiro(parte, danio);
+}
+function golpeado(danio) {
+  P.golpe = 1; sonido.golpeJugador(); navigator.vibrate?.(140);
+  if (modoJuego !== 'red') return;
+  aviso(`¡Te dieron! −${danio}`, false, 1400);
+}
+
+// ───────── dibujo de cada cuadro ─────────
+let ultimo = ahora();
+function cuadro(t) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(0.05, (t - ultimo) / 1000); ultimo = t;
+  if (!body.classList.contains('jugando') || modoJuego === 'solo' || !modoJuego) return;
+  detectar(t);
+  const a = ARMAS[armaId];
+  if (gatillo) disparar(t);
+  if (P.recargando > 0) { P.recargando -= dt; if (P.recargando <= 0) { P.recargando = 0; P.balas = a.carg; ponerBalas(P.balas, a.carg, a.nombre); } }
+  // balas del piso
+  const piso = mirandoPiso();
+  const falta = P.balas < a.carg && P.recargando <= 0;
+  if (piso && falta) { P.piso += dt; if (P.piso > 0.7) { P.piso = 0; P.balas = a.carg; sonido.agarrar(); ponerBalas(P.balas, a.carg, a.nombre); aviso(`+${a.carg} balas`, false, 1000); } }
+  else P.piso = 0;
+  $('bRecargar').classList.toggle('prende', P.balas === 0 && P.recargando <= 0);
+  if (modoJuego === 'practica' && P.fin) ponerReloj(P.fin - t);
+  if (modoJuego === 'red' && red.fin) ponerReloj(red.fin - t);
+  if (modoJuego === 'practica' && P.fin && t >= P.fin) { P.fin = 0; finPractica(); return; }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  // trajes
+  formasVisibles = [];
+  const enemigoNombre = modoJuego === 'practica' ? 'Rival' : nombreObjetivo();
+  const colorEnemigo = modoJuego === 'red' && red.modo === 'equipos' ? (miEquipo() === 'r' ? '#2563EB' : '#E5262E') : '#E5262E';
+  for (const q of poses) { const f = traje(q.p, colorEnemigo, enemigoNombre); if (f) formasVisibles.push(f); }
+  // cajas de balas cuando mirás al piso
+  if (piso && falta) {
+    const k = Math.min(1, P.piso / 0.7);
+    for (const [dx, dy] of [[-160, 70], [0, 40], [150, 85]]) {
+      const x = W / 2 + dx, y = H / 2 + dy;
+      ctx.fillStyle = 'rgba(229,38,46,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 18, 46, 14, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#E5262E'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#5B5F3E'; ctx.strokeStyle = '#2E301F'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x - 30, y - 18, 60, 34, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F2B705'; ctx.fillRect(x - 12, y - 6, 24, 6);
+    }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(W / 2, H / 2, 30, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+  }
+  // golpe recibido
+  P.golpe = Math.max(0, P.golpe - dt * 1.6);
+  const bajo = P.vida > 0 && P.vida < 30 ? 0.3 + 0.12 * Math.sin(t / 180) : 0;
+  const rojo = Math.max(P.golpe * 0.75, bajo);
+  if (rojo > 0.01) {
+    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7);
+    gr.addColorStop(0, 'rgba(229,38,46,0)'); gr.addColorStop(1, `rgba(229,38,46,${rojo})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+  // fogonazo
+  if (P.fogonazo > 0) {
+    P.fogonazo = Math.max(0, P.fogonazo - dt * 9);
+    const gx = W - 150, gy = H - 150, gf = ctx.createRadialGradient(gx, gy, 0, gx, gy, 90);
+    gf.addColorStop(0, `rgba(255,236,170,${P.fogonazo})`); gf.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = gf; ctx.fillRect(gx - 90, gy - 90, 180, 180);
+  }
+  // mira
+  const cx = W / 2, cy = H / 2;
+  const sobre = formasVisibles.some((f) => queToca(f, cx, cy));
+  const col = sobre ? '#E5262E' : '#FFFFFF';
+  ctx.lineCap = 'round';
+  const trazo = () => { ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 7); ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy - 16); ctx.moveTo(cx, cy + 16); ctx.lineTo(cx, cy + 24); ctx.moveTo(cx - 24, cy); ctx.lineTo(cx - 16, cy); ctx.moveTo(cx + 16, cy); ctx.lineTo(cx + 24, cy); ctx.stroke(); };
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4; trazo(); ctx.strokeStyle = col; ctx.lineWidth = 2; trazo();
+  ctx.fillStyle = '#E5262E'; ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, 7); ctx.fill();
+  if (P.marca > 0) {
+    P.marca = Math.max(0, P.marca - dt * 4);
+    ctx.strokeStyle = `rgba(229,38,46,${P.marca})`; ctx.lineWidth = 3;
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { ctx.beginPath(); ctx.moveTo(cx + sx * 8, cy + sy * 8); ctx.lineTo(cx + sx * 17, cy + sy * 17); ctx.stroke(); }
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  P.nums = P.nums.filter((n) => (n.t += dt) < 0.9);
+  for (const n of P.nums) {
+    ctx.globalAlpha = 1 - n.t / 0.9; ctx.font = `900 ${n.cab ? 22 : 18}px NS900, sans-serif`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(n.txt, n.x, n.y - n.t * 40);
+    ctx.fillStyle = n.cab ? '#FFC24A' : '#FFFFFF'; ctx.fillText(n.txt, n.x, n.y - n.t * 40);
+  }
+  ctx.globalAlpha = 1;
+  // muerto
+  const muerto = modoJuego === 'red' && P.vida <= 0;
+  $('muerto').classList.toggle('oculto', !muerto);
+  if (muerto) $('muertoT').textContent = `Volvés en ${Math.max(1, Math.ceil((P.muertoHasta - t) / 1000))}`;
+}
+requestAnimationFrame(cuadro);
+
+// ───────── PRÁCTICA (un teléfono) ─────────
+async function empezarPractica() {
+  modoJuego = 'practica';
+  await pedirPermisos();
+  empezarPvp();
+  P.fin = ahora() + DURACION;
+  $('marcador').textContent = 'Bajas 0';
+}
+function finPractica() {
+  mostrarFin({
+    titulo: '¡Se acabó!', rojo: true, sub: 'Práctica con un solo teléfono',
+    tabla: [{ nombre: miNombre(), team: 'r', bajas: P.bajas, extra: `${P.bajas} bajas` }],
+    stats: [[P.bajas, 'Bajas'], [P.cabezas, 'A la cabeza'], [(P.disparos ? Math.round(P.aciertos / P.disparos * 100) : 0) + ' %', 'Puntería']],
+    texto: `Hice ${P.bajas} bajas en Combate en Casa de Faayu. ¿Quién se apunta?`,
+  });
+}
+
+// ───────── PARTIDA ENTRE TELÉFONOS (PeerJS) ─────────
+const red = { peer: null, anfitrion: false, conns: new Map(), conn: null, yo: null, codigo: '', modo: 'equipos', jugadores: [], fin: 0, jugando: false, timer: 0 };
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const idDe = (c) => 'faayu-combate-' + c.toLowerCase();
+const miJugador = () => red.jugadores.find((j) => j.id === red.yo);
+const miEquipo = () => miJugador()?.team || 'r';
+function nombreObjetivo() {
+  const yo = miJugador(); if (!yo) return 'Enemigo';
+  const en = red.jugadores.filter((j) => j.id !== yo.id && (red.modo === 'ffa' || j.team !== yo.team));
+  return en.length === 1 ? en[0].nombre : 'Enemigo';
+}
+function difundir(msg) {
+  red.conns.forEach((c) => { if (c.open) c.send(msg); });
+  recibir(msg);
+}
+function crearPartida() {
+  if (typeof Peer === 'undefined') { alert('No cargó la conexión. Revisá el internet y volvé a intentar.'); return; }
+  red.anfitrion = true; red.yo = 'anfitrion';
+  red.codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
+  red.peer = new Peer(idDe(red.codigo));
+  red.peer.on('open', () => {
+    red.jugadores = [{ id: 'anfitrion', nombre: miNombre(), team: 'r', vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 }];
+    verSala();
+  });
+  red.peer.on('error', (e) => {
+    if (e.type === 'unavailable-id') { red.peer.destroy(); crearPartida(); }
+    else aviso('Problema de conexión: ' + e.type, true, 4000);
+  });
+  red.peer.on('connection', (c) => {
+    red.conns.set(c.peer, c);
+    c.on('data', (d) => alAnfitrion(c.peer, d));
+    c.on('close', () => { red.conns.delete(c.peer); red.jugadores = red.jugadores.filter((j) => j.id !== c.peer); difundirSala(); });
+  });
+}
+function unirme() {
+  const codigo = ($('codigoIn').value || '').trim().toUpperCase();
+  if (codigo.length !== 4) { alert('Escribí el código de 4 letras'); return; }
+  if (typeof Peer === 'undefined') { alert('No cargó la conexión. Revisá el internet y volvé a intentar.'); return; }
+  red.codigo = codigo; red.anfitrion = false;
+  red.peer = new Peer();
+  red.peer.on('open', () => {
+    red.conn = red.peer.connect(idDe(codigo), { reliable: true });
+    red.conn.on('open', () => red.conn.send({ t: 'unir', nombre: miNombre() }));
+    red.conn.on('data', recibir);
+    red.conn.on('close', () => { aviso('Se cayó la conexión con la anfitriona', true, 5000); });
+  });
+  red.peer.on('error', (e) => {
+    if (e.type === 'peer-unavailable') { alert(`No encontré la partida ${codigo}. Revisá el código.`); location.href = location.pathname; }
+    else aviso('Problema de conexión: ' + e.type, true, 4000);
+  });
+  verSala();
+}
+function difundirSala() { difundir({ t: 'sala', jugadores: red.jugadores, modo: red.modo }); }
+function alAnfitrion(id, d) {
+  if (d.t === 'unir') {
+    if (red.jugadores.length >= 8) { red.conns.get(id)?.send({ t: 'lleno' }); return; }
+    const r = red.jugadores.filter((j) => j.team === 'r').length, a = red.jugadores.length - r;
+    red.jugadores.push({ id, nombre: String(d.nombre || 'Jugador').slice(0, 14), team: r <= a ? (r < a ? 'r' : 'a') : 'a', vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 });
+    red.conns.get(id)?.send({ t: 'bienvenida', id });
+    difundirSala();
+  } else if (d.t === 'tiro') aplicarTiro(id, d.parte, d.danio);
+}
+function aplicarTiro(de, parte, danio) {
+  if (!red.jugando) return;
+  const t = Date.now();
+  const tirador = red.jugadores.find((j) => j.id === de);
+  if (!tirador || tirador.vida <= 0) return;
+  const en = red.jugadores.filter((j) => j.id !== de && j.vida > 0 && (red.modo === 'ffa' || j.team !== tirador.team));
+  if (!en.length) return;
+  const obj = en.length === 1 ? en[0] : en[Math.floor(Math.random() * en.length)];
+  const d = Math.max(1, Math.min(60, Number(danio) || 10));
+  obj.vida = Math.max(0, obj.vida - d);
+  difundir({ t: 'herido', a: obj.id, de: tirador.id, danio: d, parte });
+  if (obj.vida <= 0) {
+    tirador.bajas++; obj.muertes++; obj.muertoHasta = t + 5000;
+    difundir({ t: 'feed', texto: `${tirador.nombre} eliminó a ${obj.nombre}` });
+  }
+  difundirEstado();
+}
+function difundirEstado() {
+  const t = Date.now();
+  difundir({ t: 'estado', jugadores: red.jugadores.map((j) => ({ ...j, restante: Math.max(0, j.muertoHasta - t) })) });
+}
+function empezarRed() {
+  if (!red.anfitrion || red.jugadores.length < 2) return;
+  red.jugadores.forEach((j) => Object.assign(j, { vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 }));
+  difundir({ t: 'empieza', dur: DURACION, modo: red.modo, jugadores: red.jugadores });
+  const finEn = Date.now() + DURACION;
+  clearInterval(red.timer);
+  red.timer = setInterval(() => {
+    const t = Date.now(); let cambio = false;
+    for (const j of red.jugadores) if (j.vida <= 0 && t >= j.muertoHasta) { j.vida = 100; cambio = true; }
+    if (cambio) difundirEstado();
+    if (t >= finEn) { clearInterval(red.timer); difundir({ t: 'fin', jugadores: red.jugadores, modo: red.modo }); }
+  }, 300);
+}
+function mandarTiro(parte, danio) {
+  if (red.anfitrion) aplicarTiro('anfitrion', parte, danio);
+  else red.conn?.open && red.conn.send({ t: 'tiro', parte, danio });
+}
+function recibir(d) {
+  switch (d.t) {
+    case 'bienvenida': red.yo = d.id; break;
+    case 'lleno': alert('La partida ya tiene 8 jugadores'); location.href = location.pathname; break;
+    case 'sala': red.jugadores = d.jugadores; red.modo = d.modo; pintarSala(); break;
+    case 'empieza':
+      red.jugadores = d.jugadores; red.modo = d.modo; red.jugando = true; red.fin = ahora() + d.dur;
+      modoJuego = 'red'; empezarPvp(); pintarMarcador(); aviso('¡Empezó la partida!', false, 1500); sonido.aviso();
+      break;
+    case 'estado': {
+      red.jugadores = d.jugadores;
+      const yo = miJugador();
+      if (yo) {
+        const antes = P.vida; P.vida = yo.vida; ponerVida(yo.vida);
+        if (yo.vida <= 0) P.muertoHasta = ahora() + yo.restante;
+        if (antes <= 0 && yo.vida > 0) { const a = ARMAS[armaId]; P.balas = a.carg; ponerBalas(P.balas, a.carg, a.nombre); aviso('¡De vuelta!', false, 1000); }
+      }
+      pintarMarcador();
+      break;
+    }
+    case 'herido': if (d.a === red.yo) golpeado(d.danio); break;
+    case 'feed': feed(d.texto); break;
+    case 'fin': red.jugando = false; red.fin = 0; red.jugadores = d.jugadores; finRed(); break;
+    default: break;
+  }
+}
+function pintarMarcador() {
+  if (red.modo === 'equipos') {
+    const s = (e) => red.jugadores.filter((j) => j.team === e).reduce((n, j) => n + j.bajas, 0);
+    $('marcador').innerHTML = `<span style="width:10px;height:10px;border-radius:50%;background:#E5262E"></span>${s('r')}<small style="font:12px NS800;margin:0 6px">vs</small>${s('a')}<span style="width:10px;height:10px;border-radius:50%;background:#2563EB"></span>`;
+  } else $('marcador').textContent = `Tus bajas ${miJugador()?.bajas || 0}`;
+}
+function verSala() {
+  ver('sala');
+  $('salaCodigo').textContent = red.codigo;
+  $('bEmpezar').classList.toggle('oculto', !red.anfitrion);
+  $('modosSala').classList.toggle('oculto', !red.anfitrion);
+  $('salaNota').textContent = red.anfitrion
+    ? 'Todos en la misma casa. Cada quien abre este mismo link y pone el código.'
+    : 'Esperando a que la anfitriona empiece la partida…';
+  pintarSala();
+}
+function pintarSala() {
+  const cont = $('salaJug');
+  const fila = (j) => `<div class="jug ${red.modo === 'ffa' ? 'n' : j.team}"><i>${(j.nombre[0] || '?').toUpperCase()}</i><div>${j.nombre}<small>${j.id === 'anfitrion' ? 'Anfitriona' : 'Lista'}${j.id === red.yo ? ' · vos' : ''}</small></div></div>`;
+  cont.classList.toggle('ffa', red.modo === 'ffa');
+  if (red.modo === 'ffa') cont.innerHTML = `<div><div class="ma" style="font-size:14px">Jugadores (${red.jugadores.length} de 8)</div>${red.jugadores.map(fila).join('')}</div>`;
+  else {
+    const col = (e, t) => `<div><div class="ma" style="font-size:14px;display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:${e === 'r' ? '#E5262E' : '#2563EB'}"></span>${t}</div>${red.jugadores.filter((j) => j.team === e).map(fila).join('')}</div>`;
+    cont.innerHTML = col('r', 'Equipo Rojo') + col('a', 'Equipo Azul');
+  }
+  document.querySelectorAll('#modosSala .chip').forEach((b) => b.classList.toggle('si', b.dataset.m === red.modo));
+  const n = red.jugadores.length;
+  $('bEmpezar').disabled = n < 2;
+  $('bEmpezar').textContent = n < 2 ? 'Esperando jugadores (mínimo 2)' : `Empezar (${n} de 8)`;
+}
+document.querySelectorAll('#modosSala .chip').forEach((b) => { b.onclick = () => { red.modo = b.dataset.m; difundirSala(); }; });
+$('bEmpezar').onclick = empezarRed;
+$('bSalirSala').onclick = () => { location.href = location.pathname; };
+$('bInvitar').onclick = () => {
+  const url = `${location.origin}${location.pathname}?codigo=${red.codigo}`;
+  const texto = `Vení a jugar Combate en Casa conmigo. Código ${red.codigo}`;
+  if (navigator.share) navigator.share({ title: 'Combate en Casa', text: texto, url }).catch(() => {});
+  else navigator.clipboard?.writeText(`${texto} ${url}`).then(() => alert('Link copiado'));
+};
+function finRed() {
+  const yo = miJugador() || { bajas: 0, team: 'r', id: red.yo };
+  let gano, sub;
+  if (red.modo === 'equipos') {
+    const s = (e) => red.jugadores.filter((j) => j.team === e).reduce((n, j) => n + j.bajas, 0);
+    const r = s('r'), a = s('a');
+    gano = (yo.team === 'r' ? r > a : a > r);
+    sub = r === a ? `Empate ${r} a ${a}` : `Equipo ${r > a ? 'Rojo' : 'Azul'} ganó ${Math.max(r, a)} a ${Math.min(r, a)}`;
+  } else {
+    const max = Math.max(...red.jugadores.map((j) => j.bajas));
+    gano = yo.bajas === max && max > 0; sub = 'Todos contra todos';
+  }
+  mostrarFin({
+    titulo: gano ? '¡Victoria!' : 'Derrota', rojo: gano, sub,
+    tabla: [...red.jugadores].sort((x, y) => y.bajas - x.bajas).map((j) => ({ nombre: j.nombre + (j.id === red.yo ? ' (vos)' : ''), team: red.modo === 'ffa' ? 'n' : j.team, bajas: j.bajas, extra: `${j.bajas} bajas` })),
+    stats: [[yo.bajas, 'Bajas'], [P.cabezas, 'A la cabeza'], [(P.disparos ? Math.round(P.aciertos / P.disparos * 100) : 0) + ' %', 'Puntería']],
+    texto: `Hice ${yo.bajas} bajas en Combate en Casa de Faayu. ¿Quién se apunta para la revancha?`,
+  });
+}
+
+// ───────── fin ─────────
+let textoCompartir = '';
+function mostrarFin(o) {
+  gatillo = false; motor?.accion('gatillo', { on: false });
+  $('finTitulo').textContent = o.titulo; $('finTitulo').style.color = o.rojo ? '#E5262E' : '#1D1D1F';
+  $('finSub').textContent = o.sub;
+  $('finTabla').innerHTML = o.tabla.map((j, i) => `<div class="jug ${j.team}"><i>${i + 1}</i><div>${j.nombre}</div><b>${j.extra}</b></div>`).join('');
+  $('finStats').innerHTML = o.stats.map(([n, l]) => `<div><b>${n}</b><small>${l}</small></div>`).join('');
+  textoCompartir = o.texto;
+  $('muerto').classList.add('oculto');
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+  ver('fin');
+}
+$('bCompartir').onclick = () => {
+  if (navigator.share) navigator.share({ title: 'Combate en Casa', text: textoCompartir, url: location.origin + location.pathname }).catch(() => {});
+  else navigator.clipboard?.writeText(textoCompartir).then(() => alert('Copiado'));
+};
+$('bOtra').onclick = () => {
+  if (modoJuego === 'solo') empezarSolo();
+  else if (modoJuego === 'practica') empezarPractica();
+  else if (red.peer) { verSala(); if (red.anfitrion) difundirSala(); }
+};
+$('bSalirFin').onclick = () => { location.href = location.pathname; };
+
+// ───────── botones del inicio ─────────
+$('bSolo').onclick = () => { miNombre(); empezarSolo().catch(() => {}); };
+$('bPractica').onclick = () => { miNombre(); empezarPractica(); };
+$('bCrear').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); crearPartida(); };
+$('bUnirse').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); unirme(); };
