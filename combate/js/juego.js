@@ -59,9 +59,16 @@ function feed(texto) {
 
 // ───────── permisos (siempre dentro de un toque) ─────────
 const conTiempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
-if (location.search.includes('debug')) {
-  addEventListener('error', (e) => alert('error: ' + e.message));
-  addEventListener('unhandledrejection', (e) => alert('promesa: ' + (e.reason?.message || e.reason)));
+const DEBUG = location.search.includes('debug');
+function nota(t) {
+  if (!DEBUG) return;
+  let el = document.getElementById('debug');
+  if (!el) { el = document.createElement('pre'); el.id = 'debug'; el.style.cssText = 'position:fixed;left:0;top:0;z-index:99;margin:0;max-width:100vw;white-space:pre-wrap;background:rgba(0,0,0,.8);color:#fff;font:11px monospace;padding:6px;pointer-events:none'; document.body.appendChild(el); }
+  el.textContent += t + '\n';
+}
+if (DEBUG) {
+  addEventListener('error', (e) => nota('error: ' + e.message + ' ' + (e.filename || '') + ':' + (e.lineno || '')));
+  addEventListener('unhandledrejection', (e) => nota('promesa: ' + (e.reason?.stack || e.reason?.message || e.reason)));
 }
 let permisos = null;
 const giroData = { beta: 90, gamma: 0, hay: false };
@@ -657,7 +664,7 @@ $('bOtra').onclick = () => {
 $('bSalirFin').onclick = () => { location.href = location.pathname; };
 
 // ───────── botones del inicio ─────────
-$('bSolo').onclick = () => { miNombre(); empezarSolo().catch((e) => alert('No arrancó: ' + e.message)); };
+$('bSolo').onclick = () => { miNombre(); empezarSolo().catch((e) => { nota('solo: ' + (e.stack || e.message)); alert('No arrancó el modo Solo: ' + e.message); }); };
 $('bPractica').onclick = () => { miNombre(); empezarPractica(); };
 $('bCrear').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); crearPartida(); };
 $('bUnirse').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); unirme(); };
