@@ -513,7 +513,12 @@ function conectar(alListo, will) {
   red.base = 'faayu/combate/v1/' + red.codigo;
   red.cli = mqtt.connect(BROKER, { clientId: 'fcc_' + Math.random().toString(36).slice(2, 10), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, will });
   let primera = true;
-  red.cli.on('connect', () => { if (primera) { primera = false; alListo(); } });
+  const nota1 = $('salaNota');
+  const textoNota = () => (red.anfitrion ? 'Todos en la misma casa. Cada quien abre este mismo link y pone el código.' : 'Esperando a que empiece la partida…');
+  nota1.textContent = 'Conectando…';
+  const lento = setTimeout(() => { if (primera) nota1.textContent = 'No se pudo conectar. Revisá el internet o probá con datos.'; }, 10000);
+  red.cli.on('connect', () => { nota('mqtt conectado'); nota1.textContent = textoNota(); if (primera) { primera = false; clearTimeout(lento); alListo(); } });
+  red.cli.on('offline', () => { nota('mqtt sin conexión'); });
   red.cli.on('message', (tema, datos) => {
     let d; try { d = JSON.parse(datos.toString()); } catch { return; }
     if (tema.endsWith('/anfitrion')) { if (red.anfitrion) alAnfitrion(d.id, d); }
@@ -629,7 +634,7 @@ function verSala() {
   $('salaCodigo').textContent = red.codigo;
   $('bEmpezar').classList.toggle('oculto', !red.anfitrion);
   $('modosSala').classList.toggle('oculto', !red.anfitrion);
-  $('salaNota').textContent = red.anfitrion
+  if (red.cli?.connected) $('salaNota').textContent = red.anfitrion
     ? 'Todos en la misma casa. Cada quien abre este mismo link y pone el código.'
     : 'Esperando a que empiece la partida…';
   pintarSala();
