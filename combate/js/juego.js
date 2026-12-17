@@ -210,12 +210,21 @@ function medir() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H =
 addEventListener('resize', medir); medir();
 
 let poses = [], ultimaPose = 0, suaves = [];
+// ?debug sin cámara: usa una foto de prueba para revisar el traje
+let fotoPrueba = null;
+function prepararFoto() {
+  if (!DEBUG || permisos?.camara || fotoPrueba) return;
+  fotoPrueba = new Image(); fotoPrueba.src = './img/prueba.jpg';
+  fotoPrueba.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:1';
+  fotoPrueba.id = 'fotoPrueba'; document.body.appendChild(fotoPrueba);
+}
 function detectar(t) {
-  if (!landmarker || video.readyState < 2 || t - ultimaPose < 45) return;
+  const fuente = fotoPrueba && fotoPrueba.complete ? fotoPrueba : video;
+  if (!landmarker || (fuente === video && video.readyState < 2) || t - ultimaPose < 45) return;
   ultimaPose = t;
   try {
-    const r = landmarker.detectForVideo(video, t);
-    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
+    const r = landmarker.detectForVideo(fuente, t);
+    const vw = fuente.videoWidth || fuente.naturalWidth, vh = fuente.videoHeight || fuente.naturalHeight; if (!vw) return;
     const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
     const nuevas = (r.landmarks || []).map((lm) => lm.map((p) => ({ x: ox + p.x * vw * s, y: oy + p.y * vh * s, v: p.visibility ?? 1 })));
     // suaviza contra la pose más cercana del cuadro anterior
@@ -320,6 +329,7 @@ function empezarPvp() {
   $('jefe').classList.add('oculto'); $('muerto').classList.add('oculto');
   body.classList.add('modo-red'); body.classList.remove('modo-solo');
   ver(null);
+  prepararFoto();
   if (!landmarker) aviso('Cargando el detector de personas…', true, 4000);
   cargarPose().then(() => aviso('Apuntale a alguien: le sale el traje', true)).catch(() => aviso('No se pudo cargar el detector'));
 }
