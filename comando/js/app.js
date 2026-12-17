@@ -1,5 +1,5 @@
 // Comando Catracho · página que sostiene el juego: cámara, giroscopio, motor 3D y las pantallas en Lynx encima.
-import { crearSonido } from './sonido.js';
+import { crearSonido } from './sonido.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -26,7 +26,7 @@ const sonido = crearSonido();
 let motor = null;
 async function cargarMotor() {
  try {
-  const { crearMotor } = await import('./motor.js');
+  const { crearMotor } = await import('./motor.js?v=3');
   motor = crearMotor({
     lienzo: $('lienzo'),
     capa: $('capa'),
@@ -36,6 +36,7 @@ async function cargarMotor() {
       enviarALynx(nombre, datos);
     },
   });
+  if (preparado) { if (preparado.giro) motor.activarGiro(); motor.verCuarto(!preparado.camara); }
   nota('motor listo');
  } catch (err) {
   nota('motor: ' + err.message);
@@ -160,7 +161,7 @@ async function arrancar() {
     try { d = JSON.parse(datos.j || '{}'); } catch { /* vacío */ }
     alPedir(datos.n, d);
   };
-  lv.setAttribute('url', './comando.web.bundle');
+  lv.setAttribute('url', './comando.web.bundle?v=3');
   nota('lynx creado');
   lv.style.cssText = 'height:100vh;width:100vw;display:block;position:fixed;inset:0;z-index:3;background:transparent';
   document.body.appendChild(lv);
