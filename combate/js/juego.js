@@ -237,7 +237,17 @@ function detectar(t) {
     });
     suaves = poses;
     if (DEBUG && t - (detectar.ultNota || 0) > 2000) { detectar.ultNota = t; nota(`personas: ${poses.length} · fuente ${vw}x${vh}`); }
-  } catch (e) { if (DEBUG) nota('detectar: ' + e.message); }
+  } catch (e) {
+    if (DEBUG) {
+      if (!detectar.fallo) { detectar.fallo = true; nota('detectar: ' + e.message + ' → uso una pose de muestra'); }
+      // pose de muestra (persona parada al centro-izquierda) para revisar el traje sin cámara
+      const N = [[.42,.30],[.43,.28],[.43,.28],[.44,.28],[.41,.28],[.41,.28],[.40,.28],[.455,.30],[.395,.30],[.43,.33],[.41,.33],
+        [.47,.40],[.37,.40],[.49,.52],[.34,.52],[.50,.63],[.33,.62],[.5,.6],[.33,.6],[.5,.6],[.33,.6],[.5,.6],[.33,.6],
+        [.455,.66],[.385,.66],[.46,.82],[.38,.82],[.465,.97],[.375,.97],[.46,.99],[.38,.99],[.47,1],[.37,1]];
+      const bob = Math.sin(t / 500) * 6;
+      poses = [{ c: { x: W * .42, y: H * .4 }, p: N.map(([x, y]) => ({ x: x * W, y: y * H + bob, v: 1 })) }];
+    }
+  }
 }
 
 const GRAFITO = '#2B2E34', GRAF2 = '#3A3E46', OSCURO = '#17191C';
