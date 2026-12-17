@@ -236,7 +236,8 @@ function detectar(t) {
       return { c, p };
     });
     suaves = poses;
-  } catch { /* cuadro perdido */ }
+    if (DEBUG && t - (detectar.ultNota || 0) > 2000) { detectar.ultNota = t; nota(`personas: ${poses.length} · fuente ${vw}x${vh}`); }
+  } catch (e) { if (DEBUG) nota('detectar: ' + e.message); }
 }
 
 const GRAFITO = '#2B2E34', GRAF2 = '#3A3E46', OSCURO = '#17191C';
