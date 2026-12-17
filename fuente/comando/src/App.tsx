@@ -45,8 +45,8 @@ function Inicio({ record, amigos, jugar, armas, como, salir, arma }: {
 }) {
   return (
     <view className="pantalla fila">
+      <view className="circ cerrarInicio" bindtap={salir}><Ic src={ic.x_n} t={17} /></view>
       <view className="inicioIzq">
-        <view className="circ" bindtap={salir}><Ic src={ic.x_n} t={17} /></view>
         <text className="titulo">Comando <text className="rojoTxt">Catracho</text></text>
         <text className="lema">Los drones se metieron a la colonia. Apuntá con el teléfono y defendé tu casa.</text>
         <view className="fila" style={{ marginTop: '18px' }}>

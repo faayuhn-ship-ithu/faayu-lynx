@@ -7,7 +7,7 @@
 .flex1 { flex: 1; min-width: 0; }
 
 /* textos */
-.titulo { font-family: MA800; font-size: 34px; color: #1D1D1F; margin-top: 14px; }
+.titulo { font-family: MA800; font-size: 34px; color: #1D1D1F; }
 .lema { font-family: NS600; font-size: 14px; line-height: 20px; color: #3A3A3C; margin-top: 6px; max-width: 360px; }
 .h1 { font-family: MA800; font-size: 21px; color: #1D1D1F; }
 .h2 { font-family: MA800; font-size: 14px; color: #1D1D1F; }
@@ -42,7 +42,8 @@
 .encTitulo { flex: 1; text-align: center; font-family: MA800; font-size: 16px; color: #1D1D1F; }
 
 /* inicio */
-.inicioIzq { width: 48%; height: 100%; padding: 22px 0 0 28px; display: flex; flex-direction: column; justify-content: center; }
+.cerrarInicio { position: absolute; left: 20px; top: 16px; z-index: 2; }
+.inicioIzq { width: 48%; height: 100%; padding: 30px 0 0 28px; display: flex; flex-direction: column; justify-content: center; }
 .inicioDer { position: relative; flex: 1; height: 100%; background: linear-gradient(to bottom, #F6F6F8, #ECECEF); border-top-left-radius: 28px; border-bottom-left-radius: 28px; }
 .inicioDron { position: absolute; right: 8%; top: 8%; width: 58%; height: 36%; }
 .inicioDron2 { position: absolute; left: 8%; top: 30%; width: 30%; height: 18%; }
