@@ -1,6 +1,6 @@
 // Combate en Casa · demo de prueba de Faayu.
 // Solo: drones 3D del motor de Comando Catracho. Práctica y partida: la cámara detecta a la persona,
-// le pone el traje encima y los teléfonos se hablan por PeerJS (en la app final: LiveKit en el servidor de Faayu).
+// le pone el traje encima y los teléfonos se hablan por un servidor de prueba (en la app final: LiveKit en el servidor de Faayu).
 import { crearSonido } from '../../comando/js/sonido.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -493,10 +493,12 @@ function finPractica() {
   });
 }
 
-// ───────── PARTIDA ENTRE TELÉFONOS (PeerJS) ─────────
-const red = { peer: null, anfitrion: false, conns: new Map(), conn: null, yo: null, codigo: '', modo: 'equipos', jugadores: [], fin: 0, jugando: false, timer: 0 };
+// ───────── PARTIDA ENTRE TELÉFONOS ─────────
+// Demo: los teléfonos se hablan por un servidor MQTT público de prueba (sin conexión directa, funciona en cualquier wifi o datos).
+// En la app final esto va por LiveKit en el servidor de Faayu, con el mismo tipo de mensajes.
+const red = { cli: null, anfitrion: false, yo: null, codigo: '', modo: 'equipos', jugadores: [], fin: 0, jugando: false, timer: 0, base: '' };
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const idDe = (c) => 'faayu-combate-' + c.toLowerCase();
+const BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const miJugador = () => red.jugadores.find((j) => j.id === red.yo);
 const miEquipo = () => miJugador()?.team || 'r';
 function nombreObjetivo() {
@@ -504,56 +506,53 @@ function nombreObjetivo() {
   const en = red.jugadores.filter((j) => j.id !== yo.id && (red.modo === 'ffa' || j.team !== yo.team));
   return en.length === 1 ? en[0].nombre : 'Enemigo';
 }
-function difundir(msg) {
-  red.conns.forEach((c) => { if (c.open) c.send(msg); });
-  recibir(msg);
+const publicar = (tema, msg) => red.cli?.connected && red.cli.publish(`${red.base}/${tema}`, JSON.stringify(msg), { qos: 0 });
+function difundir(msg) { publicar('todos', msg); recibir(msg); }
+function conectar(alListo, will) {
+  if (typeof mqtt === 'undefined') { alert('No cargó la conexión. Revisá el internet y volvé a intentar.'); return false; }
+  red.base = 'faayu/combate/v1/' + red.codigo;
+  red.cli = mqtt.connect(BROKER, { clientId: 'fcc_' + Math.random().toString(36).slice(2, 10), clean: true, reconnectPeriod: 2000, connectTimeout: 8000, will });
+  let primera = true;
+  red.cli.on('connect', () => { if (primera) { primera = false; alListo(); } });
+  red.cli.on('message', (tema, datos) => {
+    let d; try { d = JSON.parse(datos.toString()); } catch { return; }
+    if (tema.endsWith('/anfitrion')) { if (red.anfitrion) alAnfitrion(d.id, d); }
+    else recibir(d);
+  });
+  red.cli.on('error', (e) => nota('mqtt: ' + e.message));
+  return true;
 }
 function crearPartida() {
-  if (typeof Peer === 'undefined') { alert('No cargó la conexión. Revisá el internet y volvé a intentar.'); return; }
   red.anfitrion = true; red.yo = 'anfitrion';
   red.codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
-  red.peer = new Peer(idDe(red.codigo));
-  red.peer.on('open', () => {
-    red.jugadores = [{ id: 'anfitrion', nombre: miNombre(), team: 'r', vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 }];
-    verSala();
-  });
-  red.peer.on('error', (e) => {
-    if (e.type === 'unavailable-id') { red.peer.destroy(); crearPartida(); }
-    else aviso('Problema de conexión: ' + e.type, true, 4000);
-  });
-  red.peer.on('connection', (c) => {
-    red.conns.set(c.peer, c);
-    c.on('data', (d) => alAnfitrion(c.peer, d));
-    c.on('close', () => { red.conns.delete(c.peer); red.jugadores = red.jugadores.filter((j) => j.id !== c.peer); difundirSala(); });
-  });
+  red.jugadores = [{ id: 'anfitrion', nombre: miNombre(), team: 'r', vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 }];
+  const ok = conectar(() => { red.cli.subscribe(`${red.base}/anfitrion`); difundirSala(); });
+  if (ok) verSala();
 }
 function unirme() {
   const codigo = ($('codigoIn').value || '').trim().toUpperCase();
   if (codigo.length !== 4) { alert('Escribí el código de 4 letras'); return; }
-  if (typeof Peer === 'undefined') { alert('No cargó la conexión. Revisá el internet y volvé a intentar.'); return; }
-  red.codigo = codigo; red.anfitrion = false;
-  red.peer = new Peer();
-  red.peer.on('open', () => {
-    red.conn = red.peer.connect(idDe(codigo), { reliable: true });
-    red.conn.on('open', () => red.conn.send({ t: 'unir', nombre: miNombre() }));
-    red.conn.on('data', recibir);
-    red.conn.on('close', () => { aviso('Se cayó la conexión con la anfitriona', true, 5000); });
-  });
-  red.peer.on('error', (e) => {
-    if (e.type === 'peer-unavailable') { alert(`No encontré la partida ${codigo}. Revisá el código.`); location.href = location.pathname; }
-    else aviso('Problema de conexión: ' + e.type, true, 4000);
-  });
-  verSala();
+  red.codigo = codigo; red.anfitrion = false; red.yo = 'j' + Math.random().toString(36).slice(2, 9);
+  const base = 'faayu/combate/v1/' + codigo;
+  const ok = conectar(() => {
+    red.cli.subscribe([`${red.base}/todos`, `${red.base}/a/${red.yo}`], () => publicar('anfitrion', { t: 'unir', id: red.yo, nombre: miNombre() }));
+    setTimeout(() => { if (!red.jugadores.length) { alert(`No encontré la partida ${codigo}. Revisá el código o que la otra persona siga en la sala.`); location.href = location.pathname; } }, 9000);
+  }, { topic: `${base}/anfitrion`, payload: JSON.stringify({ t: 'salir', id: red.yo }), qos: 0 });
+  if (ok) verSala();
 }
 function difundirSala() { difundir({ t: 'sala', jugadores: red.jugadores, modo: red.modo }); }
 function alAnfitrion(id, d) {
   if (d.t === 'unir') {
-    if (red.jugadores.length >= 8) { red.conns.get(id)?.send({ t: 'lleno' }); return; }
+    if (!id) return;
+    if (red.jugadores.some((j) => j.id === id)) { publicar('a/' + id, { t: 'bienvenida', id }); difundirSala(); return; }
+    if (red.jugadores.length >= 8) { publicar('a/' + id, { t: 'lleno' }); return; }
     const r = red.jugadores.filter((j) => j.team === 'r').length, a = red.jugadores.length - r;
     red.jugadores.push({ id, nombre: String(d.nombre || 'Jugador').slice(0, 14), team: r <= a ? (r < a ? 'r' : 'a') : 'a', vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 });
-    red.conns.get(id)?.send({ t: 'bienvenida', id });
+    publicar('a/' + id, { t: 'bienvenida', id });
     difundirSala();
+    if (red.jugando) publicar('a/' + id, { t: 'empieza', dur: Math.max(0, red.finEn - Date.now()), modo: red.modo, jugadores: red.jugadores });
   } else if (d.t === 'tiro') aplicarTiro(id, d.parte, d.danio);
+  else if (d.t === 'salir') { red.jugadores = red.jugadores.filter((j) => j.id !== id); difundirSala(); if (red.jugando) difundirEstado(); }
 }
 function aplicarTiro(de, parte, danio) {
   if (!red.jugando) return;
@@ -580,7 +579,7 @@ function empezarRed() {
   if (!red.anfitrion || red.jugadores.length < 2) return;
   red.jugadores.forEach((j) => Object.assign(j, { vida: 100, bajas: 0, muertes: 0, muertoHasta: 0 }));
   difundir({ t: 'empieza', dur: DURACION, modo: red.modo, jugadores: red.jugadores });
-  const finEn = Date.now() + DURACION;
+  const finEn = Date.now() + DURACION; red.finEn = finEn;
   clearInterval(red.timer);
   red.timer = setInterval(() => {
     const t = Date.now(); let cambio = false;
@@ -591,7 +590,7 @@ function empezarRed() {
 }
 function mandarTiro(parte, danio) {
   if (red.anfitrion) aplicarTiro('anfitrion', parte, danio);
-  else red.conn?.open && red.conn.send({ t: 'tiro', parte, danio });
+  else publicar('anfitrion', { t: 'tiro', id: red.yo, parte, danio });
 }
 function recibir(d) {
   switch (d.t) {
@@ -632,12 +631,12 @@ function verSala() {
   $('modosSala').classList.toggle('oculto', !red.anfitrion);
   $('salaNota').textContent = red.anfitrion
     ? 'Todos en la misma casa. Cada quien abre este mismo link y pone el código.'
-    : 'Esperando a que la anfitriona empiece la partida…';
+    : 'Esperando a que empiece la partida…';
   pintarSala();
 }
 function pintarSala() {
   const cont = $('salaJug');
-  const fila = (j) => `<div class="jug ${red.modo === 'ffa' ? 'n' : j.team}"><i>${(j.nombre[0] || '?').toUpperCase()}</i><div>${j.nombre}<small>${j.id === 'anfitrion' ? 'Anfitriona' : 'Lista'}${j.id === red.yo ? ' · vos' : ''}</small></div></div>`;
+  const fila = (j) => `<div class="jug ${red.modo === 'ffa' ? 'n' : j.team}"><i>${(j.nombre[0] || '?').toUpperCase()}</i><div>${j.nombre}<small>${j.id === 'anfitrion' ? 'Creó la partida' : 'Listo para jugar'}${j.id === red.yo ? ' · vos' : ''}</small></div></div>`;
   cont.classList.toggle('ffa', red.modo === 'ffa');
   if (red.modo === 'ffa') cont.innerHTML = `<div><div class="ma" style="font-size:14px">Jugadores (${red.jugadores.length} de 8)</div>${red.jugadores.map(fila).join('')}</div>`;
   else {
@@ -698,7 +697,7 @@ $('bCompartir').onclick = () => {
 $('bOtra').onclick = () => {
   if (modoJuego === 'solo') empezarSolo();
   else if (modoJuego === 'practica') empezarPractica();
-  else if (red.peer) { verSala(); if (red.anfitrion) difundirSala(); }
+  else if (red.cli) { verSala(); if (red.anfitrion) difundirSala(); }
 };
 $('bSalirFin').onclick = () => { location.href = location.pathname; };
 
