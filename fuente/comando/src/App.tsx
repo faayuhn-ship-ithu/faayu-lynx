@@ -186,7 +186,7 @@ function Preparar({ listo, atras, empezar }: { listo: { camara: boolean; giro: b
           </view>
         </view>
         <view className="col prepDer">
-          <image src={fotos.caja} className="prepCaja" mode="aspectFit" />
+          <image src={fotos.avispa} className="prepCaja" mode="aspectFit" />
           {listo ? (
             <view className="btn" bindtap={empezar}><Ic src={ic.jugar_b} t={18} /><text className="btnTxt">A defender</text></view>
           ) : (
@@ -306,7 +306,7 @@ function Juego({ e, aviso, pausa, pausar, seguir, centrar, salir, sonido, cambia
             <text className="h1" style={{ textAlign: 'center' }}>Pausa</text>
             <view className="btn" style={{ marginTop: '14px' }} bindtap={seguir}><Ic src={ic.jugar_b} t={18} /><text className="btnTxt">Seguir</text></view>
             <view className="fila" style={{ marginTop: '10px' }}>
-              <view className="btn2 flex1" bindtap={centrar}><Ic src={ic.centrar_n} t={17} /><text className="btn2Txt">Centrar vista</text></view>
+              <view className="btn2 flex1" bindtap={centrar}><Ic src={ic.centrar_n} t={17} /><text className="btn2Txt">Centrar</text></view>
               <view className="btn2 flex1" style={{ marginLeft: '8px' }} bindtap={cambiarSonido}>
                 <Ic src={sonido ? ic.sonido_n : ic.mudo_n} t={17} /><text className="btn2Txt">{sonido ? 'Sonido' : 'Sin sonido'}</text>
               </view>

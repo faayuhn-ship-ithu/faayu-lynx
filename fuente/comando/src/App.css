@@ -47,7 +47,7 @@
 .inicioDer { position: relative; flex: 1; height: 100%; background: linear-gradient(to bottom, #F6F6F8, #ECECEF); border-top-left-radius: 28px; border-bottom-left-radius: 28px; }
 .inicioDron { position: absolute; right: 8%; top: 8%; width: 58%; height: 36%; }
 .inicioDron2 { position: absolute; left: 8%; top: 30%; width: 30%; height: 18%; }
-.inicioArma { position: absolute; left: 6%; right: 6%; top: 46%; height: 30%; }
+.inicioArma { position: absolute; left: 6%; right: 6%; top: 52%; height: 27%; }
 .armaChip { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 54px; padding: 0 10px 0 14px; border-radius: 18px; background-color: #FFFFFF; box-shadow: 0 2px 10px rgba(0,0,0,0.07); display: flex; flex-direction: row; align-items: center; }
 
 /* armas */
@@ -71,14 +71,14 @@
 .paso { padding: 9px 12px; margin-bottom: 7px; border-radius: 16px; background-color: #FFFFFF; }
 .pasoIc { width: 38px; height: 38px; border-radius: 12px; background-color: #FDECEC; display: flex; align-items: center; justify-content: center; margin-right: 11px; }
 .comoEnemigos { flex: 1; margin-left: 14px; padding: 12px; border-radius: 20px; background-color: #FFFFFF; }
-.enemigo { margin-top: 6px; }
-.enemigoFoto { width: 74px; height: 40px; margin-right: 10px; }
+.enemigo { margin-top: 12px; }
+.enemigoFoto { width: 96px; height: 52px; margin-right: 12px; }
 
 /* preparar */
 .prepFila { flex: 1; padding: 0 30px 18px 30px; align-items: center; }
 .permiso { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background-color: #F6F6F8; }
 .prepDer { width: 38%; margin-left: 26px; align-items: center; }
-.prepCaja { width: 160px; height: 110px; margin-bottom: 14px; }
+.prepCaja { width: 200px; height: 120px; margin-bottom: 18px; }
 
 /* juego: todo va encima de la cámara */
 .pantallaJuego { background-color: transparent; }
@@ -100,9 +100,9 @@
 .jefeLlena { height: 8px; border-radius: 4px; background-color: #E5262E; }
 .avisoChico { margin-top: 8px; height: 30px; padding: 0 14px; border-radius: 15px; background-color: #1D1D1F; display: flex; align-items: center; }
 .avisoChicoTxt { font-family: NS800; font-size: 12.5px; color: #FFFFFF; }
-.avisoGrande { position: absolute; left: 0; right: 0; top: 30%; display: flex; align-items: center; }
-.avisoGrandeTxt { font-family: MA800; font-size: 34px; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
-.bajoMira { position: absolute; left: 0; right: 0; top: 58%; display: flex; align-items: center; }
+.avisoGrande { position: absolute; left: 48px; right: 48px; top: 28%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.avisoGrandeTxt { font-family: MA800; font-size: 30px; text-align: center; line-height: 36px; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+.bajoMira { position: absolute; left: 0; right: 0; top: 58%; display: flex; flex-direction: column; align-items: center; }
 .bajoMiraTxt { font-family: NS800; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 .agarrar { position: absolute; left: 50%; bottom: 96px; width: 180px; margin-left: -90px; }
 
