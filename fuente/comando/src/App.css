@@ -1,0 +1,134 @@
+/* Faayu · Comando Catracho — versión blanca, pantalla acostada */
+.pantalla { position: relative; width: 100%; height: 100%; background-color: #FFFFFF; }
+.fondoGris { background-color: #F6F6F8; }
+.col { display: flex; flex-direction: column; }
+.fila { display: flex; flex-direction: row; align-items: center; }
+.centro { align-items: center; justify-content: center; }
+.flex1 { flex: 1; min-width: 0; }
+
+/* textos */
+.titulo { font-family: MA800; font-size: 34px; color: #1D1D1F; margin-top: 14px; }
+.lema { font-family: NS600; font-size: 14px; line-height: 20px; color: #3A3A3C; margin-top: 6px; max-width: 360px; }
+.h1 { font-family: MA800; font-size: 21px; color: #1D1D1F; }
+.h2 { font-family: MA800; font-size: 14px; color: #1D1D1F; }
+.sub { font-family: NS600; font-size: 12.5px; line-height: 17px; color: #5E5A5E; }
+.gris { font-family: NS700; font-size: 11.5px; color: #8E8E93; }
+.rojoTxt { color: #E5262E; }
+.nota { font-family: NS600; font-size: 11.5px; line-height: 15px; color: #5E5A5E; margin-top: 8px; }
+
+/* botones */
+.btn { height: 48px; padding: 0 22px; border-radius: 24px; background-color: #E5262E; display: flex; flex-direction: row; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(229,38,46,0.28); }
+.btnTxt { font-family: NS800; font-size: 15.5px; color: #FFFFFF; margin-left: 6px; }
+.btnJugar { width: 150px; }
+.btnChico { height: 42px; padding: 0 26px; margin-left: 12px; }
+.btn2 { height: 46px; padding: 0 16px; border-radius: 23px; background-color: rgba(60,60,67,0.08); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.btn2Txt { font-family: NS800; font-size: 14px; color: #1D1D1F; margin-left: 6px; }
+.btnLado { margin-left: 10px; }
+.circ { width: 36px; height: 36px; border-radius: 18px; background-color: rgba(60,60,67,0.08); display: flex; align-items: center; justify-content: center; }
+.hueco { width: 36px; height: 36px; }
+.chip { height: 30px; padding: 0 12px; border-radius: 15px; background-color: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: row; align-items: center; }
+.chipTxt { font-family: NS800; font-size: 12.5px; color: #1D1D1F; margin-left: 5px; }
+.chipApagado { background-color: rgba(60,60,67,0.06); box-shadow: none; }
+.chipTxtGris { font-family: NS800; font-size: 12.5px; color: #8E8E93; }
+.chipRojo { background-color: #FDECEC; box-shadow: none; }
+.chipTxtRojo { font-family: NS800; font-size: 12.5px; color: #C81E25; margin-left: 5px; }
+.miniBtn { height: 30px; padding: 0 11px; border-radius: 15px; background-color: rgba(60,60,67,0.08); display: flex; flex-direction: row; align-items: center; }
+.miniBtnTxt { font-family: NS800; font-size: 12px; color: #1D1D1F; margin-left: 4px; }
+.checkRojo { width: 22px; height: 22px; border-radius: 11px; background-color: #E5262E; display: flex; align-items: center; justify-content: center; }
+.checkVacio { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid #C7C7CC; }
+
+/* encabezado */
+.encabezado { display: flex; flex-direction: row; align-items: center; height: 52px; padding: 0 20px; margin-top: 6px; }
+.encTitulo { flex: 1; text-align: center; font-family: MA800; font-size: 16px; color: #1D1D1F; }
+
+/* inicio */
+.inicioIzq { width: 48%; height: 100%; padding: 22px 0 0 28px; display: flex; flex-direction: column; justify-content: center; }
+.inicioDer { position: relative; flex: 1; height: 100%; background: linear-gradient(to bottom, #F6F6F8, #ECECEF); border-top-left-radius: 28px; border-bottom-left-radius: 28px; }
+.inicioDron { position: absolute; right: 8%; top: 8%; width: 58%; height: 36%; }
+.inicioDron2 { position: absolute; left: 8%; top: 30%; width: 30%; height: 18%; }
+.inicioArma { position: absolute; left: 6%; right: 6%; top: 46%; height: 30%; }
+.armaChip { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 54px; padding: 0 10px 0 14px; border-radius: 18px; background-color: #FFFFFF; box-shadow: 0 2px 10px rgba(0,0,0,0.07); display: flex; flex-direction: row; align-items: center; }
+
+/* armas */
+.armasFila { flex: 1; padding: 0 20px; align-items: stretch; }
+.tarjetaArma { flex: 1; margin: 0 5px; padding: 12px; border-radius: 20px; background-color: #FFFFFF; border: 2px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+.tarjetaSi { border-color: #E5262E; }
+.armaFotoCaja { height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.armaFoto { width: 100%; height: 64px; }
+.stats { margin-top: 6px; }
+.statFila { margin-top: 5px; }
+.statTxt { width: 62px; font-family: NS700; font-size: 11px; color: #5E5A5E; }
+.barrita { flex: 1; height: 6px; border-radius: 3px; background-color: #EDEDF0; }
+.barritaLlena { height: 6px; border-radius: 3px; background-color: #8E8E93; }
+.barritaRoja { background-color: #E5262E; }
+.pieArmas { padding: 10px 25px 14px 25px; }
+.pistolaMini { width: 64px; height: 34px; margin-right: 10px; }
+
+/* cómo */
+.comoFila { flex: 1; padding: 0 25px 14px 25px; align-items: stretch; }
+.comoPasos { flex: 1.1; }
+.paso { padding: 9px 12px; margin-bottom: 7px; border-radius: 16px; background-color: #FFFFFF; }
+.pasoIc { width: 38px; height: 38px; border-radius: 12px; background-color: #FDECEC; display: flex; align-items: center; justify-content: center; margin-right: 11px; }
+.comoEnemigos { flex: 1; margin-left: 14px; padding: 12px; border-radius: 20px; background-color: #FFFFFF; }
+.enemigo { margin-top: 6px; }
+.enemigoFoto { width: 74px; height: 40px; margin-right: 10px; }
+
+/* preparar */
+.prepFila { flex: 1; padding: 0 30px 18px 30px; align-items: center; }
+.permiso { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background-color: #F6F6F8; }
+.prepDer { width: 38%; margin-left: 26px; align-items: center; }
+.prepCaja { width: 160px; height: 110px; margin-bottom: 14px; }
+
+/* juego: todo va encima de la cámara */
+.pantallaJuego { background-color: transparent; }
+.capaMirar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.vidrio { background-color: rgba(255,255,255,0.78); box-shadow: 0 1px 6px rgba(0,0,0,0.10); }
+.hudArriba { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; }
+.circVidrio { width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; }
+.capsula { height: 38px; padding: 0 13px; border-radius: 19px; display: flex; flex-direction: row; align-items: center; }
+.capsulaTxt { font-family: NS800; font-size: 13px; color: #1D1D1F; }
+.capsulaGris { font-family: NS700; font-size: 13px; color: #5E5A5E; }
+.capsulaNum { font-family: NS900; font-size: 14px; color: #1D1D1F; margin-left: 6px; }
+.vidaBarra { width: 86px; height: 7px; border-radius: 4px; background-color: rgba(60,60,67,0.14); margin-left: 7px; }
+.vidaLlena { height: 7px; border-radius: 4px; background-color: #16A34A; }
+.vidaBaja { background-color: #E5262E; }
+.centroArriba { align-items: center; }
+.jefeCaja { width: 260px; padding: 7px 12px 9px 12px; border-radius: 16px; }
+.jefeTxt { font-family: MA800; font-size: 13px; color: #1D1D1F; margin-left: 5px; }
+.jefeBarra { height: 8px; border-radius: 4px; background-color: rgba(60,60,67,0.14); margin-top: 6px; }
+.jefeLlena { height: 8px; border-radius: 4px; background-color: #E5262E; }
+.avisoChico { margin-top: 8px; height: 30px; padding: 0 14px; border-radius: 15px; background-color: #1D1D1F; display: flex; align-items: center; }
+.avisoChicoTxt { font-family: NS800; font-size: 12.5px; color: #FFFFFF; }
+.avisoGrande { position: absolute; left: 0; right: 0; top: 30%; display: flex; align-items: center; }
+.avisoGrandeTxt { font-family: MA800; font-size: 34px; color: #FFFFFF; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+.bajoMira { position: absolute; left: 0; right: 0; top: 58%; display: flex; align-items: center; }
+.bajoMiraTxt { font-family: NS800; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.agarrar { position: absolute; left: 50%; bottom: 96px; width: 180px; margin-left: -90px; }
+
+.disparoIzq { position: absolute; left: 22px; bottom: 26px; width: 66px; height: 66px; border-radius: 33px; background-color: rgba(229,38,46,0.9); border: 3px solid rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: center; }
+.granadaBtn { position: absolute; left: 100px; bottom: 34px; width: 50px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; }
+.apagadoBtn { opacity: 0.5; }
+.insignia { position: absolute; right: -2px; top: -2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background-color: #E5262E; border: 1.5px solid #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.insigniaTxt { font-family: NS900; font-size: 10.5px; color: #FFFFFF; }
+.armaHud { position: absolute; left: 50%; bottom: 20px; width: 230px; margin-left: -115px; height: 54px; padding: 0 12px; border-radius: 27px; display: flex; flex-direction: row; align-items: center; }
+.armaHudFoto { width: 84px; height: 34px; margin-right: 10px; }
+.balas { font-family: NS900; font-size: 18px; color: #1D1D1F; }
+.balasGris { font-family: NS700; font-size: 13px; color: #5E5A5E; }
+.armaHudNombre { font-family: NS700; font-size: 11px; color: #5E5A5E; }
+.cambiarMini { position: absolute; right: 12px; width: 26px; height: 26px; border-radius: 13px; background-color: rgba(60,60,67,0.08); display: flex; align-items: center; justify-content: center; }
+.recargaBtn { position: absolute; right: 124px; bottom: 30px; width: 50px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; }
+.zoomBtn { position: absolute; right: 124px; bottom: 92px; width: 50px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; }
+.zoomSi { background-color: #E5262E; }
+.disparoDer { position: absolute; right: 26px; bottom: 26px; width: 86px; height: 86px; border-radius: 43px; background-color: #E5262E; border: 3px solid rgba(255,255,255,0.95); box-shadow: 0 4px 14px rgba(229,38,46,0.35); display: flex; align-items: center; justify-content: center; }
+
+.velo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.38); display: flex; align-items: center; justify-content: center; }
+.tarjeta { width: 320px; padding: 18px; border-radius: 24px; background-color: #FFFFFF; }
+
+/* final */
+.finIzq { flex: 1; height: 100%; align-items: center; justify-content: center; padding: 0 20px; }
+.finFoto { width: 200px; height: 86px; }
+.finDer { width: 46%; height: 100%; justify-content: center; padding-right: 28px; }
+.finTarjeta { width: 100%; padding: 6px 16px; }
+.finDato { height: 36px; border-bottom: 1px solid #F0F0F2; }
+.finXp { border-bottom-width: 0; }
+.finNum { font-family: NS900; font-size: 15px; color: #1D1D1F; }
