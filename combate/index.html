@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#FFFFFF">
 <title>Combate en Casa · Faayu</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Combate">
+<link rel="apple-touch-icon" href="./img/icono-180.png">
 <style>
   @font-face { font-family: 'NS600'; src: url('../fuentes/NS600.woff2'); }
   @font-face { font-family: 'NS700'; src: url('../fuentes/NS700.woff2'); }
@@ -128,6 +134,7 @@
   <button class="modo" id="bPractica"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0112 0v5"/></svg></span><span><b>Práctica con alguien</b><small>Un solo teléfono: apuntale a otra persona y mirá el traje.</small></span></button>
   <button class="modo" id="bCrear"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M16 5.2a3 3 0 010 5.6M18 14.4c1.6.8 2.7 2.4 3 4.6"/></svg></span><span><b>Crear partida</b><small>Todos contra todos o por equipos, de 2 a 8 teléfonos.</small></span></button>
   <div class="fila"><input id="codigoIn" class="campo" maxlength="4" placeholder="Código" style="text-transform:uppercase;letter-spacing:4px;flex:1"><button class="pild" id="bUnirse" style="height:48px;border-radius:24px;padding:0 22px">Unirme</button></div>
+  <p class="nota" id="notaIphone" style="display:none;background:#FDECEC;color:#1D1D1F;border-radius:14px;padding:10px 12px">Para jugar en pantalla completa en iPhone: tocá Compartir y luego <b>Agregar a pantalla de inicio</b>. Después abrí el juego desde ese ícono.</p>
   <p class="nota">Jugá en un lugar despejado y sin gradas. Fijate por dónde caminás.</p>
 </div></section>
 
@@ -173,6 +180,6 @@
 <div id="muerto" class="oculto"><b>Te eliminaron</b><span id="muertoT">Volvés en 5</span></div>
 <div id="girar"><div class="tel"></div><h2>Acostá tu teléfono</h2><p>Combate en Casa se juega acostado, como un control.</p></div>
 
-<script type="module" src="./js/juego.js?v=10"></script>
+<script type="module" src="./js/juego.js?v=11"></script>
 </body>
 </html>

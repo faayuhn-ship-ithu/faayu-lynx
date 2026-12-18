@@ -29,6 +29,8 @@ function ver(id) {
   body.classList.toggle('jugando', id === null);
 }
 $('nombre').value = guardado.nombre || '';
+// iPhone en Safari (no instalado): explica cómo ponerlo en pantalla completa
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) $('notaIphone').style.display = 'block';
 const qsCodigo = new URLSearchParams(location.search).get('codigo');
 if (qsCodigo) $('codigoIn').value = qsCodigo.toUpperCase().slice(0, 4);
 function miNombre() {
@@ -197,7 +199,7 @@ function cargarPose() {
     const files = await vision.FilesetResolver.forVisionTasks(`${V}/wasm`);
     const opciones = (delegate) => ({
       baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate },
-      runningMode: 'VIDEO', numPoses: 3, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+      runningMode: 'VIDEO', numPoses: 3, minPoseDetectionConfidence: 0.7, minPosePresenceConfidence: 0.7, minTrackingConfidence: 0.6,
     });
     try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opciones('GPU')); }
     catch { landmarker = await vision.PoseLandmarker.createFromOptions(files, opciones('CPU')); }
@@ -254,9 +256,20 @@ function detectar(t) {
 const GRAFITO = '#2B2E34', GRAF2 = '#3A3E46', OSCURO = '#17191C';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ve = (p, ...i) => i.every((k) => p[k] && p[k].v > 0.35);
+// solo cuenta como persona si se ve bien: cara y hombros claros, tamaño razonable y hombros arriba de las caderas
+function esPersona(p) {
+  const claro = (k) => p[k] && p[k].v > 0.6;
+  if (!claro(0) || !claro(11) || !claro(12)) return false;
+  const sw = dist(p[11], p[12]);
+  if (sw < Math.min(W, H) * 0.07) return false;
+  const cad = [23, 24].filter((k) => p[k] && p[k].v > 0.5);
+  if (cad.length && cad.some((k) => p[k].y < Math.min(p[11].y, p[12].y))) return false;
+  if (p[0].y > Math.max(p[11].y, p[12].y) + sw * 0.2) return false; // la cabeza va arriba de los hombros
+  return true;
+}
 function traje(p, color, nombre) {
-  if (!ve(p, 11, 12)) return null;
-  const sw = dist(p[11], p[12]); if (sw < 14) return null;
+  if (!esPersona(p)) return null;
+  const sw = dist(p[11], p[12]);
   const formas = { cabeza: null, torso: null, miembros: [] };
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // piernas y brazos: piezas de armadura con brillo
