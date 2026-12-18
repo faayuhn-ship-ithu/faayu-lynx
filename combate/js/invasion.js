@@ -805,7 +805,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     camara.fov = zoom ? 16 : fovBase; camara.updateProjectionMatrix();
     render.clear();
     render.render(escena, camara);
-    if (!zoom && jugando) { render.clearDepth(); render.render(escenaArma, camaraArma); }
+    // el arma en mano ahora es la imagen con manos que pone la página (juego.js)
   }
 
   // ───── capa 2D: mira, marcas, números, flechas ─────
