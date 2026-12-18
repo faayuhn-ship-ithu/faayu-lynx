@@ -22,7 +22,7 @@ Visor web de las páginas Lynx de Faayu (Música, Procesos, School, Servicios) p
 - El programador conecta: XP y récord al perfil (hoy se guarda en el teléfono), "Publicar en Faayu" al editor de publicaciones (hoy usa compartir del teléfono) y la cámara nativa en la app.
 
 ## Combate en Casa (nuevo, demo)
-- Prueba: `/combate/` en el teléfono, acostado. Modos: Solo (drones y jefe, usa el motor 3D de `comando/js/`), Práctica con alguien (un teléfono, la cámara detecta a la persona y le pone el traje) y Crear partida / Unirme con código (2 a 8 teléfonos, por equipos o todos contra todos).
+- Prueba: `/combate/` en el teléfono, acostado. Modos: Invasión (robots que se cubren detrás de barricadas y se asoman a disparar, drones de apoyo y jefe El Titán; motor en `combate/js/invasion.js`, basado en el de Comando; robot de prueba RobotExpressive de Quaternius, CC0, en `combate/modelos/`), Práctica con alguien (un teléfono, la cámara detecta a la persona y le pone el traje) y Crear partida / Unirme con código (2 a 8 teléfonos, por equipos o todos contra todos).
 - Detección del cuerpo: MediaPipe Pose Landmarker (Apache 2.0). Traje dibujado encima, tapa la cara.
 - Conexión entre teléfonos en la demo: servidor MQTT público de prueba (broker.emqx.io). En la app final va por LiveKit en el servidor OVH de Faayu; el "árbitro" (vida, bajas, tiempo) lo lleva quien crea la partida y en la final lo lleva el servidor.
 - `?debug` muestra errores y, sin cámara, una foto y una pose de muestra para revisar el traje.

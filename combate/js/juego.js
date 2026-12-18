@@ -140,7 +140,7 @@ addEventListener('keyup', (e) => { if (e.key === ' ') alGatillo(false)(e); });
 let motor = null, estadoSolo = {}, soloInicio = 0, soloTimer = 0;
 async function cargarMotor() {
   if (motor) return motor;
-  const { crearMotor } = await import('../../comando/js/motor.js?v=2');
+  const { crearMotor } = await import('./invasion.js?v=2');
   motor = crearMotor({ lienzo: $('lienzo'), capa: $('capa'), sonido, enviar: alMotor });
   return motor;
 }
@@ -159,10 +159,10 @@ function alMotor(n, d) {
     if (d.puntos > (guardado.record || 0)) { guardado.record = d.puntos; guardar(); }
     mostrarFin({
       titulo: d.gano ? '¡Victoria!' : 'Derrota', rojo: d.gano,
-      sub: d.gano ? `Bajaste todos los drones y al jefe · ${d.puntos} puntos` : `Llegaste a la oleada ${d.oleada} · ${d.puntos} puntos`,
+      sub: d.gano ? `Sacaste a todos los invasores y al jefe · ${d.puntos} puntos` : `Llegaste a la oleada ${d.oleada} · ${d.puntos} puntos`,
       tabla: [{ nombre: miNombre(), team: 'r', bajas: d.bajas, extra: `${d.puntos} pts` }],
-      stats: [[d.bajas, 'Drones'], [d.precision + ' %', 'Puntería'], ['+' + d.xp, 'XP']],
-      texto: `Bajé ${d.bajas} drones y saqué ${d.puntos} puntos en Combate en Casa de Faayu. ¿Me ganás?`,
+      stats: [[d.bajas, 'Bajas'], [d.precision + ' %', 'Puntería'], ['+' + d.xp, 'XP']],
+      texto: `Saqué ${d.bajas} invasores y ${d.puntos} puntos en Combate en Casa de Faayu. ¿Me ganás?`,
     });
   }
 }

@@ -110,7 +110,7 @@
   @media (prefers-reduced-motion: reduce) { #girar .tel { animation: none; transform: rotate(-90deg); } .feed span { animation: none; } }
 </style>
 <script type="importmap">
-{ "imports": { "three": "../comando/lib/three.module.min.js", "three/addons/": "../comando/lib/addons/" } }
+{ "imports": { "three": "../comando/lib/three.module.min.js", "three/addons/": "./lib/addons/" } }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
@@ -130,7 +130,7 @@
   <div class="etq">Tu arma</div>
   <div class="chips" id="armas"><button class="chip si" data-arma="vibora">Víbora · pistola</button><button class="chip" data-arma="rayo">Rayo · subfusil</button></div>
   <div class="etq">¿Cómo querés jugar?</div>
-  <button class="modo" id="bSolo"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/><path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></span><span><b>Solo</b><small>Drones y jefe en tu casa. Solo ocupás tu teléfono.</small></span></button>
+  <button class="modo" id="bSolo"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/><path d="M4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5"/><circle cx="4" cy="4" r="1.6"/><circle cx="20" cy="4" r="1.6"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/></svg></span><span><b>Invasión</b><small>Robots y drones se meten a tu casa, se esconden y te disparan.</small></span></button>
   <button class="modo" id="bPractica"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0112 0v5"/></svg></span><span><b>Práctica con alguien</b><small>Un solo teléfono: apuntale a otra persona y mirá el traje.</small></span></button>
   <button class="modo" id="bCrear"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E5262E" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M16 5.2a3 3 0 010 5.6M18 14.4c1.6.8 2.7 2.4 3 4.6"/></svg></span><span><b>Crear partida</b><small>Todos contra todos o por equipos, de 2 a 8 teléfonos.</small></span></button>
   <div class="fila"><input id="codigoIn" class="campo" maxlength="4" placeholder="Código" style="text-transform:uppercase;letter-spacing:4px;flex:1"><button class="pild" id="bUnirse" style="height:48px;border-radius:24px;padding:0 22px">Unirme</button></div>
@@ -180,6 +180,6 @@
 <div id="muerto" class="oculto"><b>Te eliminaron</b><span id="muertoT">Volvés en 5</span></div>
 <div id="girar"><div class="tel"></div><h2>Acostá tu teléfono</h2><p>Combate en Casa se juega acostado, como un control.</p></div>
 
-<script type="module" src="./js/juego.js?v=11"></script>
+<script type="module" src="./js/juego.js?v=13"></script>
 </body>
 </html>
