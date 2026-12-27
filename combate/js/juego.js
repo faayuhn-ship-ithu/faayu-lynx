@@ -13,8 +13,11 @@ const az = (a, b) => a + Math.random() * (b - a);
 const ARMAS = {
   vibora: { nombre: 'Víbora', motor: 'pistola', son: 'pistola', danio: 20, cabeza: 40, cad: 3.2, auto: false, carg: 12, recarga: 1.1 },
   rayo: { nombre: 'Rayo', motor: 'rifle', son: 'rifle', danio: 9, cabeza: 18, cad: 9, auto: true, carg: 30, recarga: 1.8 },
+  trueno: { nombre: 'Trueno', motor: 'escopeta', son: 'escopeta', danio: 45, cabeza: 70, cad: 1.1, auto: false, carg: 6, recarga: 2.2 },
+  aguila: { nombre: 'Águila', motor: 'francotirador', son: 'francotirador', danio: 70, cabeza: 100, cad: 0.8, auto: false, carg: 5, recarga: 2.4 },
 };
-const NOMBRE_MOTOR = { pistola: 'Víbora', rifle: 'Rayo' };
+const NOMBRE_MOTOR = { pistola: 'Víbora', rifle: 'Rayo', escopeta: 'Trueno', francotirador: 'Águila' };
+const ID_DE_MOTOR = { pistola: 'vibora', rifle: 'rayo', escopeta: 'trueno', francotirador: 'aguila' };
 const DURACION = 180000;
 const GUARDA = 'faayu-combate';
 const guardado = (() => { try { return JSON.parse(localStorage.getItem(GUARDA) || '{}'); } catch { return {}; } })();
@@ -119,6 +122,9 @@ const alGatillo = (on) => (ev) => {
   else if (on && modoJuego) disparar(ahora()); // el primer tiro sale al tocar, aunque el toque sea cortito
   if (!on) yaDisparo = false;
 };
+$('fuegoI').addEventListener('pointerdown', (ev) => {
+  if (modoJuego === 'solo' && estadoSolo.puedeZoom) { ev.preventDefault(); ev.stopImmediatePropagation(); motor?.accion('mira'); }
+});
 ['fuegoI', 'fuegoD'].forEach((id) => {
   const b = $(id);
   b.addEventListener('pointerdown', alGatillo(true));
@@ -141,6 +147,8 @@ addEventListener('keyup', (e) => { if (e.key === ' ') alGatillo(false)(e); });
 const VISTA = {
   vibora: { img: './img/mano-pistola.png', clase: '', boca: [0.02, 0.05] },
   rayo: { img: './img/mano-rifle.png', clase: 'rifle', boca: [0.385, 0.075] },
+  trueno: { img: './img/mano-escopeta.png', clase: 'rifle', boca: [0.222, 0.114] },
+  aguila: { img: './img/mano-francotirador.png', clase: 'rifle', boca: [0.168, 0.066] },
 };
 const vm = { retro: 0, vRetro: 0, sx: 0, sy: 0, ultB: null, ultG: null, baja: 0, flash: 0, t0: ahora() };
 function ponerVista(id) {
@@ -186,7 +194,7 @@ let ultVista = ahora();
 let motor = null, estadoSolo = {}, soloInicio = 0, soloTimer = 0;
 async function cargarMotor() {
   if (motor) return motor;
-  const { crearMotor } = await import('./invasion.js?v=3');
+  const { crearMotor } = await import('./invasion.js?v=5');
   const sonidoMotor = { ...sonido, disparo: (a) => { retroceso(); sonido.disparo(a); } };
   motor = crearMotor({ lienzo: $('lienzo'), capa: $('capa'), sonido: sonidoMotor, enviar: alMotor });
   return motor;
@@ -196,7 +204,9 @@ function alMotor(n, d) {
     estadoSolo = d;
     ponerVida(d.vida);
     ponerBalas(d.recargando ? '…' : d.cargador, d.max, NOMBRE_MOTOR[d.arma] || d.nombreArma);
-    const id = d.arma === 'rifle' ? 'rayo' : 'vibora'; if (id !== armaVista) { armaVista = id; ponerVista(id); }
+    const id = ID_DE_MOTOR[d.arma] || 'vibora'; if (id !== armaVista) { armaVista = id; ponerVista(id); }
+    $('arma').style.visibility = d.zoom ? 'hidden' : '';
+    $('fuegoI').classList.toggle('mira', !!d.puedeZoom);
     $('marcador').textContent = d.descanso ? `Siguiente oleada en ${d.descanso}` : `${d.titulo} · quedan ${d.quedan}`;
     $('jefe').classList.toggle('oculto', !d.jefe);
     if (d.jefe) { $('jefeNom').textContent = d.jefe.nombre; $('jefeBarra').style.width = (d.jefe.vida / d.jefe.max * 100) + '%'; }

@@ -14,7 +14,7 @@ const ENEMIGOS = {
   centinela: { crea: MOD.centinela, vida: 170, puntos: 250, vel: 1.6, dist: [6, 9.5], alto: [0.4, 2.4], cada: [3.2, 4.6], carga: 0.9, rafaga: 3, danio: 6, puntería: 0.34 },
   robot: { robot: true, vida: 130, puntos: 150, vel: 1.5, cada: [2.0, 3.2], carga: 0.55, rafaga: 2, danio: 6, puntería: 0.4, color: 0x5C6352, acento: 0x2A2C2E },
   robotPlata: { robot: true, vida: 180, puntos: 220, vel: 1.9, cada: [1.8, 2.8], carga: 0.5, rafaga: 3, danio: 6, puntería: 0.42, color: 0xB8BDC4, acento: 0x1C1E21 },
-  titan: { robot: true, titan: true, vida: 1700, puntos: 1500, vel: 0.9, cada: [2.2, 3.0], carga: 0.9, rafaga: 4, danio: 7, puntería: 0.4, jefe: true, nombre: 'El Titán', escala: 1.75, color: 0xD99A1E, acento: 0x232323 },
+  titan: { robot: true, titan: true, vida: 1700, puntos: 1500, vel: 0.9, cada: [2.2, 3.0], carga: 0.9, rafaga: 4, danio: 7, puntería: 0.4, jefe: true, nombre: 'El Titán', escala: 1.22, color: 0xD99A1E, acento: 0x232323 },
   halcon: { crea: MOD.halcon, vida: 1800, puntos: 1500, vel: 1.1, dist: [7.5, 10], alto: [1.4, 3.2], cada: [2.6, 3.6], carga: 1.1, rafaga: 4, danio: 6, puntería: 0.38, jefe: true, nombre: 'El Halcón' },
 };
 const OLEADAS = [
@@ -102,8 +102,12 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
   const ROBOT = { escena: null, anims: [], escala: 1, alto: 1 };
   new GLTFLoader().load(new URL('../modelos/robot.glb', import.meta.url).href, (g) => {
     ROBOT.escena = g.scene; ROBOT.anims = g.animations;
-    const caja = new THREE.Box3().setFromObject(g.scene); const h = caja.max.y - caja.min.y;
-    ROBOT.escala = 1.75 / (h || 1); ROBOT.alto = 1.75;
+    // alto real medido con los huesos (la caja del modelo con esqueleto no es confiable)
+    g.scene.updateMatrixWorld(true);
+    let lo = Infinity, hi = -Infinity; const v = new THREE.Vector3();
+    g.scene.traverse((o) => { if (o.isBone) { o.getWorldPosition(v); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } });
+    const h = (hi - lo) * 1.12;
+    ROBOT.alto = 1.9; ROBOT.escala = 0.44 * ROBOT.alto / (h > 0.01 ? h : 4.4); // 0.44: los huesos de este robot de prueba no llegan a la punta de la cabeza
   });
   const matsRobot = new Map();
   function pintarRobot(obj, def) {
@@ -123,15 +127,28 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     });
   }
 
+  // ───── sombra de contacto: pega los pies al piso de la casa ─────
+  const texSombra = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(0.55, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const matSombra = new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false });
+  const geoSombra = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  function sombraPiso(radio, ancho = 1) {
+    const m = new THREE.Mesh(geoSombra, matSombra); m.scale.set(radio * 2 * ancho, 1, radio * 2); m.position.y = -OJO + 0.012; m.renderOrder = -1;
+    escena.add(m); return m;
+  }
+
   // ───── barricadas de la casa (donde se esconden los robots) ─────
   let barricadas = [];
   const matConcreto = new THREE.MeshStandardMaterial({ color: 0x8F8C85, roughness: 0.92 });
   const matFranja = new THREE.MeshStandardMaterial({ color: 0xF2B705, roughness: 0.6 });
   function ponerBarricadas() {
-    barricadas.forEach((b) => escena.remove(b.obj)); barricadas = [];
+    barricadas.forEach((b) => { escena.remove(b.obj); escena.remove(b.sombra); }); barricadas = [];
     const base = yawVista();
     [-0.95, -0.35, 0.3, 0.9].forEach((da) => {
-      const ang = base + da * 1.1 + az(-0.08, 0.08), d = az(6.4, 8.2);
+      const ang = base + da * 1.1 + az(-0.08, 0.08), d = az(3.2, 4.6);
       const g = new THREE.Group();
       const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.95, 0.34), matConcreto); cuerpo.position.y = 0.475; g.add(cuerpo);
       const pie = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.6), matConcreto); pie.position.y = 0.09; g.add(pie);
@@ -140,7 +157,8 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
       g.lookAt(0, -OJO, 0);
       g.userData.barricada = true;
       escena.add(g);
-      barricadas.push({ obj: g, ang, d, ocupada: null });
+      const sb = sombraPiso(0.55, 1.9); sb.position.x = g.position.x; sb.position.z = g.position.z; sb.rotation.y = g.rotation.y;
+      barricadas.push({ obj: g, ang, d, ocupada: null, sombra: sb });
     });
   }
   const ctx = capa.getContext('2d');
@@ -302,13 +320,13 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     const cub = def.titan || !libre.length ? null : libre[Math.floor(Math.random() * libre.length)];
     const angEntrada = (cub ? cub.ang : yawVista() + az(-0.9, 0.9)) + az(-0.5, 0.5);
     const e = {
-      tipo, def, obj, rotores: [], punto, torre: null, radio: 0.9, robot: true, mixer, acc, anim: null, altura: 1.75 * (def.escala || 1),
+      tipo, def, obj, rotores: [], punto, torre: null, radio: 0.9, robot: true, mixer, acc, anim: null, altura: ROBOT.alto * (def.escala || 1), sombra: sombraPiso(0.75 * (def.escala || 1)),
       vida: def.vida, estado: 'entrando', t: 0, cub, fase: 'caminando', tf: 0, lado: Math.random() < 0.5 ? -1 : 1,
-      ang: cub ? cub.ang : yawVista() + az(-0.6, 0.6), dist: cub ? cub.d + 0.65 : az(7, 9), alto: 0,
+      ang: cub ? cub.ang : yawVista() + az(-0.6, 0.6), dist: cub ? cub.d + 0.65 : az(4.5, 5.5), alto: 0,
       prox: az(1.2, 2.2), carga: 0, quedan: 0, entreTiros: 0, cambio: az(4, 7), vel: new THREE.Vector3(), herido: 0,
     };
     if (cub) cub.ocupada = e;
-    obj.position.set(Math.sin(angEntrada) * 15, -OJO, -Math.cos(angEntrada) * 15);
+    obj.position.set(Math.sin(angEntrada) * 9, -OJO, -Math.cos(angEntrada) * 9);
     escena.add(obj);
     enemigos.push(e);
     animar(e, 'Running');
@@ -332,6 +350,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
   }
   function moverRobot(e, dt) {
     const o = e.obj; e.t += dt; e.mixer.update(dt);
+    e.sombra.position.x = o.position.x; e.sombra.position.z = o.position.z;
     e.herido = Math.max(0, e.herido - dt);
     if (e.estado === 'cayendo') {
       animar(e, 'Death', 0.15);
@@ -379,7 +398,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     } else {
       // sin barricada (el Titán): avanza despacio y se mueve de lado
       e.cambio -= dt;
-      if (e.cambio <= 0) { e.cambio = az(3, 5); e.ang += az(-0.5, 0.5); e.dist = Math.max(6, e.dist - az(0, 0.8)); }
+      if (e.cambio <= 0) { e.cambio = az(3, 5); e.ang += az(-0.5, 0.5); e.dist = Math.max(3.6, e.dist - az(0, 0.6)); }
       if (lejos < 0.15 && e.anim !== 'Punch') animar(e, 'Idle');
       if (lejos >= 0.15) animar(e, 'Walking');
     }
@@ -398,7 +417,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
 
   function quitarEnemigo(e) {
     escena.remove(e.obj);
-    if (e.robot) { e.mixer.stopAllAction(); if (e.cub && e.cub.ocupada === e) e.cub.ocupada = null; }
+    if (e.robot) { escena.remove(e.sombra); e.mixer.stopAllAction(); if (e.cub && e.cub.ocupada === e) e.cub.ocupada = null; }
     else e.obj.traverse((o) => { if (o.isMesh && !o.userData.critico) o.geometry.dispose(); });
     enemigos.splice(enemigos.indexOf(e), 1);
   }
@@ -959,7 +978,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     numeros.length = 0;
     casquillos.forEach((c) => escenaArma.remove(c.c)); casquillos.length = 0;
     jefeVivo = null; ayudantes = 0;
-    barricadas.forEach((b) => escena.remove(b.obj)); barricadas = [];
+    barricadas.forEach((b) => { escena.remove(b.obj); escena.remove(b.sombra); }); barricadas = [];
   }
   function empezarOleada(n) {
     oleada = n; cola = [...OLEADAS[n].cola]; esperaSpawn = 1.5;
