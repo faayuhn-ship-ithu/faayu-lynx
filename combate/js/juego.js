@@ -194,9 +194,10 @@ let ultVista = ahora();
 let motor = null, estadoSolo = {}, soloInicio = 0, soloTimer = 0;
 async function cargarMotor() {
   if (motor) return motor;
-  const { crearMotor } = await import('./invasion.js?v=5');
+  const { crearMotor } = await import('./invasion.js?v=9');
   const sonidoMotor = { ...sonido, disparo: (a) => { retroceso(); sonido.disparo(a); } };
   motor = crearMotor({ lienzo: $('lienzo'), capa: $('capa'), sonido: sonidoMotor, enviar: alMotor });
+  if (DEBUG) window.__motor = motor;
   return motor;
 }
 function alMotor(n, d) {
@@ -773,7 +774,15 @@ $('bOtra').onclick = () => {
 $('bSalirFin').onclick = () => { location.href = location.pathname; };
 
 // ───────── botones del inicio ─────────
-$('bSolo').onclick = () => { miNombre(); empezarSolo().catch((e) => { nota('solo: ' + (e.stack || e.message)); alert('No arrancó el modo Solo: ' + e.message); }); };
-$('bPractica').onclick = () => { miNombre(); empezarPractica(); };
+// iPhone dentro de Safari: las barras tapan media pantalla. Se explica una vez por visita cómo abrirlo completo.
+const enSafariIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+let avisoCompletoVisto = false;
+function pedirCompleta() {
+  if (!enSafariIphone || avisoCompletoVisto) return Promise.resolve();
+  avisoCompletoVisto = true;
+  return new Promise((ok) => { $('completa').classList.remove('oculto'); $('bSeguir').onclick = () => { $('completa').classList.add('oculto'); ok(); }; });
+}
+$('bSolo').onclick = async () => { miNombre(); await pedirCompleta(); empezarSolo().catch((e) => { nota('solo: ' + (e.stack || e.message)); alert('No arrancó el modo Solo: ' + e.message); }); };
+$('bPractica').onclick = async () => { miNombre(); await pedirCompleta(); empezarPractica(); };
 $('bCrear').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); crearPartida(); };
 $('bUnirse').onclick = async () => { miNombre(); modoJuego = 'red'; await pedirPermisos(); cargarPose().catch(() => {}); unirme(); };

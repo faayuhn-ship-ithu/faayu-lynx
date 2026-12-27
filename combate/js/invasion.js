@@ -12,9 +12,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const ENEMIGOS = {
   avispa: { crea: MOD.avispa, vida: 60, puntos: 100, vel: 2.6, dist: [4.5, 8], alto: [-0.2, 1.8], cada: [2.4, 3.8], carga: 0.7, rafaga: 1, danio: 7, puntería: 0.42 },
   centinela: { crea: MOD.centinela, vida: 170, puntos: 250, vel: 1.6, dist: [6, 9.5], alto: [0.4, 2.4], cada: [3.2, 4.6], carga: 0.9, rafaga: 3, danio: 6, puntería: 0.34 },
-  robot: { robot: true, vida: 130, puntos: 150, vel: 1.5, cada: [2.0, 3.2], carga: 0.55, rafaga: 2, danio: 6, puntería: 0.4, color: 0x5C6352, acento: 0x2A2C2E },
-  robotPlata: { robot: true, vida: 180, puntos: 220, vel: 1.9, cada: [1.8, 2.8], carga: 0.5, rafaga: 3, danio: 6, puntería: 0.42, color: 0xB8BDC4, acento: 0x1C1E21 },
-  titan: { robot: true, titan: true, vida: 1700, puntos: 1500, vel: 0.9, cada: [2.2, 3.0], carga: 0.9, rafaga: 4, danio: 7, puntería: 0.4, jefe: true, nombre: 'El Titán', escala: 1.22, color: 0xD99A1E, acento: 0x232323 },
+  robot: { robot: true, vida: 130, puntos: 150, vel: 1.5, cada: [2.0, 3.2], carga: 0.55, rafaga: 2, danio: 4, puntería: 0.3, color: 0x5C6352, acento: 0x2A2C2E },
+  robotPlata: { robot: true, vida: 180, puntos: 220, vel: 1.9, cada: [1.8, 2.8], carga: 0.5, rafaga: 3, danio: 4, puntería: 0.32, color: 0xB8BDC4, acento: 0x1C1E21 },
+  titan: { robot: true, titan: true, vida: 1300, puntos: 1500, vel: 0.9, cada: [2.2, 3.0], carga: 0.9, rafaga: 4, danio: 5, puntería: 0.33, jefe: true, nombre: 'El Titán', escala: 1.22, color: 0xD99A1E, acento: 0x232323 },
   halcon: { crea: MOD.halcon, vida: 1800, puntos: 1500, vel: 1.1, dist: [7.5, 10], alto: [1.4, 3.2], cada: [2.6, 3.6], carga: 1.1, rafaga: 4, danio: 6, puntería: 0.38, jefe: true, nombre: 'El Halcón' },
 };
 const OLEADAS = [
@@ -142,8 +142,8 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
 
   // ───── barricadas de la casa (donde se esconden los robots) ─────
   let barricadas = [];
-  const matConcreto = new THREE.MeshStandardMaterial({ color: 0x8F8C85, roughness: 0.92 });
-  const matFranja = new THREE.MeshStandardMaterial({ color: 0xF2B705, roughness: 0.6 });
+  const matConcreto = new THREE.MeshStandardMaterial({ color: 0x2B2E34, roughness: 0.55, metalness: 0.5 });
+  const matFranja = new THREE.MeshStandardMaterial({ color: 0x1a0506, emissive: 0xE5262E, emissiveIntensity: 1.6, roughness: 0.4 });
   function ponerBarricadas() {
     barricadas.forEach((b) => { escena.remove(b.obj); escena.remove(b.sombra); }); barricadas = [];
     const base = yawVista();
@@ -212,7 +212,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
   // ───── mirada: giroscopio + arrastre ─────
   const giro = { activo: false, q: new THREE.Quaternion(), meta: new THREE.Quaternion(), giroOffset: 0 };
   const arrastre = { yaw: 0, pitch: 0 };
-  const _e = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), _z = new THREE.Vector3(0, 0, 1);
+  const _e = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), _z = new THREE.Vector3(0, 0, 1), _arr = new THREE.Vector3();
   const _qYaw = new THREE.Quaternion(), _qPitch = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0);
   function orientacionPantalla() {
     const a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
@@ -223,6 +223,14 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     const a = THREE.MathUtils.degToRad(ev.alpha || 0), b = THREE.MathUtils.degToRad(ev.beta || 0), g = THREE.MathUtils.degToRad(ev.gamma || 0);
     _e.set(b, a, -g, 'YXZ');
     giro.meta.setFromEuler(_e).multiply(_q1).multiply(_q0.setFromAxisAngle(_z, -orientacionPantalla()));
+    // seguro: si el teléfono reporta mal de qué lado está acostado, la imagen saldría de cabeza; se endereza sola
+    _arr.set(0, 1, 0).applyQuaternion(giro.meta);
+    if (_arr.y < -0.25) giro.volteo = !giro.volteo ? true : giro.volteo;
+    if (giro.volteo) {
+      giro.meta.multiply(_q0.setFromAxisAngle(_z, Math.PI));
+      _arr.set(0, 1, 0).applyQuaternion(giro.meta);
+      if (_arr.y < -0.25) { giro.volteo = false; giro.meta.multiply(_q0.setFromAxisAngle(_z, Math.PI)); }
+    }
     if (!giro.activo) { giro.activo = true; giro.q.copy(giro.meta); centrar(); }
   }
   function centrar() { // lo que el jugador ve ahora queda como "al frente"
@@ -260,7 +268,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
 
   function prepararArma(id) {
     if (armas[id]) return armas[id];
-    const def = MOD.ARMAS[id];
+    const def = { ...MOD.ARMAS[id], reserva: Infinity, ...(id === 'escopeta' ? { alcance: 20, dispersion: 0.05, danio: 16 } : {}), ...(id === 'pistola' ? { danio: 34 } : {}) };
     const obj = def.crea(M);
     const boca = obj.userData.boca.clone();
     obj.userData = {};
@@ -322,7 +330,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     const e = {
       tipo, def, obj, rotores: [], punto, torre: null, radio: 0.9, robot: true, mixer, acc, anim: null, altura: ROBOT.alto * (def.escala || 1), sombra: sombraPiso(0.75 * (def.escala || 1)),
       vida: def.vida, estado: 'entrando', t: 0, cub, fase: 'caminando', tf: 0, lado: Math.random() < 0.5 ? -1 : 1,
-      ang: cub ? cub.ang : yawVista() + az(-0.6, 0.6), dist: cub ? cub.d + 0.65 : az(4.5, 5.5), alto: 0,
+      ang: cub ? cub.ang : yawVista() + az(-0.6, 0.6), dist: cub ? cub.d + 0.65 : az(5.8, 6.6), alto: 0,
       prox: az(1.2, 2.2), carga: 0, quedan: 0, entreTiros: 0, cambio: az(4, 7), vel: new THREE.Vector3(), herido: 0,
     };
     if (cub) cub.ocupada = e;
@@ -398,7 +406,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     } else {
       // sin barricada (el Titán): avanza despacio y se mueve de lado
       e.cambio -= dt;
-      if (e.cambio <= 0) { e.cambio = az(3, 5); e.ang += az(-0.5, 0.5); e.dist = Math.max(3.6, e.dist - az(0, 0.6)); }
+      if (e.cambio <= 0) { e.cambio = az(3, 5); e.ang += az(-0.5, 0.5); e.dist = Math.max(5.4, e.dist - az(0, 0.4)); }
       if (lejos < 0.15 && e.anim !== 'Punch') animar(e, 'Idle');
       if (lejos >= 0.15) animar(e, 'Walking');
     }
