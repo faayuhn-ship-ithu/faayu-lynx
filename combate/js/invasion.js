@@ -536,6 +536,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
   // ───── disparar ─────
   const ray = new THREE.Raycaster();
   const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
+  const bocaPantalla = { x: 0.24, y: -0.1 };
   function disparar() {
     const a = armas[armaId]; const def = a.def;
     a.cargador--; disparos++;
@@ -575,8 +576,9 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
       }
       if (i < 2) {
         const fin = punto ? punto.clone() : _o.clone().addScaledVector(_d, Math.min(def.alcance, 25));
-        const desde = _o.clone().add(new THREE.Vector3(0.1, -0.09, -0.25).applyQuaternion(camara.quaternion));
-        if (armaId !== 'pistola' || Math.random() < 0.5) rayo(desde, fin, 'bala', 0.006, 0.05);
+        // la bala sale de la punta del cañón que se ve en pantalla y va a la mira
+        const desde = _p.set(bocaPantalla.x, bocaPantalla.y, 0.5).unproject(camara).sub(_o).normalize().multiplyScalar(0.75).add(_o).clone();
+        rayo(desde, fin, 'bala', 0.011, 0.07);
       }
     }
     if (acerto) aciertos++;
@@ -926,12 +928,12 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
     const a = armas[armaId];
     const color = apuntaEnemigo ? '#E5262E' : '#FFFFFF';
     ctx.lineCap = 'round';
-    const dibuja = (fn) => { ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 4; fn(); ctx.strokeStyle = color; ctx.lineWidth = 2; fn(); };
+    const dibuja = (fn) => { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 5.5; fn(); ctx.strokeStyle = color; ctx.lineWidth = 2.6; fn(); };
     if (armaId === 'escopeta') {
       const r = 26 + abrir * 10;
       dibuja(() => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
     } else {
-      const g = (a?.def.auto ? 9 : 7) + abrir * 14, l = 9;
+      const g = (a?.def.auto ? 10 : 8) + abrir * 14, l = 12;
       dibuja(() => {
         ctx.beginPath();
         ctx.moveTo(cx - g - l, cy); ctx.lineTo(cx - g, cy); ctx.moveTo(cx + g, cy); ctx.lineTo(cx + g + l, cy);
@@ -939,7 +941,8 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
         ctx.stroke();
       });
     }
-    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#E5262E'; ctx.beginPath(); ctx.arc(cx, cy, 2.8, 0, Math.PI * 2); ctx.fill();
   }
   function mirilla(cx, cy) {
     const r = Math.min(W, H) * 0.44;
@@ -1031,6 +1034,7 @@ export function crearMotor({ lienzo, capa, enviar, sonido, render: renderPrueba 
       case 'agarrar': agarrar(); break;
       case 'mirar': mirar(d.dx || 0, d.dy || 0); break;
       case 'centrar': centrar(); break;
+      case 'boca': bocaPantalla.x = d.x; bocaPantalla.y = d.y; break;
       case 'pausa': pausado = true; disparando = false; sonido.zumbidos(0, 0); break;
       case 'seguir': pausado = false; break;
       case 'salir': jugando = false; pausado = false; terminado = true; disparando = false; zoom = false; sonido.zumbidos(0, 0); limpiar(); break;

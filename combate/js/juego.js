@@ -144,33 +144,51 @@ addEventListener('keyup', (e) => { if (e.key === ' ') alGatillo(false)(e); });
 
 // ───────── ARMA EN MANO: manos y arma en primera persona ─────────
 // Cada arma: imagen y dónde queda la boca del cañón (en % de la imagen) para el fogonazo.
-const VISTA = {
-  vibora: { img: './img/mano-pistola.png', clase: '', boca: [0.02, 0.05] },
-  rayo: { img: './img/mano-rifle.png', clase: 'rifle', boca: [0.385, 0.075] },
-  trueno: { img: './img/mano-escopeta.png', clase: 'rifle', boca: [0.222, 0.114] },
-  aguila: { img: './img/mano-francotirador.png', clase: 'rifle', boca: [0.168, 0.066] },
+const VISTA = { // boca: dónde está la punta del cañón en la imagen · ang: hacia dónde apunta el cañón (grados hacia arriba-izquierda) · lejos: qué tan lejos de la mira queda la punta
+  vibora: { img: './img/mano-pistola.png', clase: '', boca: [0.005, 0.06], ang: 8, lejos: 0.12 },
+  rayo: { img: './img/mano-rifle.png', clase: 'rifle', boca: [0.384, 0.088], ang: 27, lejos: 0.115 },
+  trueno: { img: './img/mano-escopeta.png', clase: 'rifle', boca: [0.221, 0.065], ang: 11.5, lejos: 0.115 },
+  aguila: { img: './img/mano-francotirador.png', clase: 'rifle', boca: [0.166, 0.061], ang: 18, lejos: 0.115 },
 };
 const vm = { retro: 0, vRetro: 0, sx: 0, sy: 0, ultB: null, ultG: null, baja: 0, flash: 0, t0: ahora() };
 function ponerVista(id) {
   const v = VISTA[id] || VISTA.vibora, im = $('arma');
   if (!im.src.endsWith(v.img.slice(1))) im.src = v.img;
   im.className = v.clase;
+  colocarVista();
 }
+// El arma se acomoda sola para que el cañón apunte justo a la mira del centro (ahí es donde pega la bala).
+function colocarVista() {
+  const v = VISTA[armaVista] || VISTA.vibora, im = $('arma');
+  if (!im.naturalWidth) return;
+  const Wv = innerWidth, Hv = innerHeight, asp = im.naturalWidth / im.naturalHeight;
+  let w = v.clase ? Math.min(0.6 * Wv, 0.52 * Hv * asp) : Math.min(0.62 * Wv, 0.6 * Hv * asp);
+  const th = v.ang * Math.PI / 180, d = v.lejos * Math.max(Wv, Hv * 1.6);
+  const mx = Wv / 2 + d * Math.cos(th), my = Hv / 2 + d * Math.sin(th);
+  // que la imagen siempre salga de la orilla de la pantalla (nunca se ve cortada)
+  w = Math.max(w, (Wv + 6 - mx) / (1 - v.boca[0]), (Hv + 6 - my) / (1 - v.boca[1]) * asp);
+  const h = w / asp;
+  im.style.width = w + 'px'; im.style.height = h + 'px'; im.style.maxWidth = 'none'; im.style.maxHeight = 'none';
+  im.style.left = (mx - v.boca[0] * w) + 'px'; im.style.top = (my - v.boca[1] * h) + 'px'; im.style.right = 'auto'; im.style.bottom = 'auto';
+  vm.boca = { x: (mx / Wv) * 2 - 1, y: 1 - (my / Hv) * 2 };
+  motor?.accion('boca', vm.boca);
+}
+$('arma').addEventListener('load', colocarVista); addEventListener('resize', colocarVista);
 function retroceso() { vm.vRetro += 9; vm.flash = 1; }
 function moverVista(dt, recargando) {
   // balanceo con el movimiento del teléfono
   if (giroData.hay) {
-    if (vm.ultB != null) { vm.sx += (giroData.gamma - vm.ultG) * -0.9; vm.sy += (giroData.beta - vm.ultB) * 0.9; }
+    if (vm.ultB != null) { vm.sx += (giroData.gamma - vm.ultG) * -0.4; vm.sy += (giroData.beta - vm.ultB) * 0.4; }
     vm.ultB = giroData.beta; vm.ultG = giroData.gamma;
   }
   vm.sx *= Math.pow(0.02, dt); vm.sy *= Math.pow(0.02, dt);
-  vm.sx = Math.max(-26, Math.min(26, vm.sx)); vm.sy = Math.max(-20, Math.min(20, vm.sy));
+  vm.sx = Math.max(-7, Math.min(7, vm.sx)); vm.sy = Math.max(-6, Math.min(6, vm.sy));
   // retroceso con resorte
   vm.vRetro += (-vm.retro * 260 - vm.vRetro * 22) * dt; vm.retro += vm.vRetro * dt;
   vm.baja += ((recargando ? 1 : 0) - vm.baja) * Math.min(1, dt * 9);
   const t = (ahora() - vm.t0) / 1000, resp = Math.sin(t * 1.7) * 3;
   const r = vm.retro;
-  $('arma').style.transform = `translate(${vm.sx + r * 6}px, ${vm.sy + resp + r * 14 + vm.baja * 180}px) rotate(${-r * 2.2 + vm.baja * 14}deg)`;
+  $('arma').style.transform = `translate(${vm.sx + r * 6}px, ${vm.sy + resp + r * 14 + vm.baja * 180}px) rotate(${r * 2.2 + vm.baja * 14}deg)`;
   // fogonazo en la boca del cañón
   vm.flash = Math.max(0, vm.flash - dt * 14);
   const f = $('fogonazo');
@@ -194,10 +212,10 @@ let ultVista = ahora();
 let motor = null, estadoSolo = {}, soloInicio = 0, soloTimer = 0;
 async function cargarMotor() {
   if (motor) return motor;
-  const { crearMotor } = await import('./invasion.js?v=9');
+  const { crearMotor } = await import('./invasion.js?v=10');
   const sonidoMotor = { ...sonido, disparo: (a) => { retroceso(); sonido.disparo(a); } };
   motor = crearMotor({ lienzo: $('lienzo'), capa: $('capa'), sonido: sonidoMotor, enviar: alMotor });
-  if (DEBUG) window.__motor = motor;
+  if (DEBUG) window.__motor = motor; if (vm.boca) motor.accion('boca', vm.boca);
   return motor;
 }
 function alMotor(n, d) {
@@ -234,6 +252,7 @@ async function empezarSolo() {
   body.classList.add('modo-solo'); body.classList.remove('modo-red');
   ver(null);
   $('marcador').textContent = '';
+  armaVista = armaId; ponerVista(armaId);
   motor.accion('empezar', { arma: ARMAS[armaId].motor });
   soloInicio = ahora(); clearInterval(soloTimer);
   soloTimer = setInterval(() => ponerReloj(ahora() - soloInicio), 500);
